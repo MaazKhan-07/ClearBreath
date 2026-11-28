@@ -1,7 +1,13 @@
+/**
+ * @module main
+ * @description Application bootstrap, lazy tab routing, focus management,
+ * and header controls.
+ */
+
 import { getCityData } from './data/cities.js';
 import { PERSONAS } from './data/personas.js';
 import { STRINGS } from './i18n.js';
-import { clearState, loadState, saveState } from './state.js';
+import { createStore } from './state.js';
 import { findBestAndWorstWindows, getAqiCategory, getRiskTier } from './engine/aqi.js';
 import { generateDailyPlan } from './engine/plan.js';
 import { getIndoorRecommendations } from './engine/indoor.js';
@@ -9,16 +15,16 @@ import { getSustainableSwaps } from './engine/swaps.js';
 import { clearContainer } from './ui/dom.js';
 
 const TAB_LOADERS = {
-  today: () => import('./ui/dashboard.js').then((m) => m.renderDashboard),
-  plan: () => import('./ui/plan.js').then((m) => m.renderPlan),
-  indoor: () => import('./ui/indoor.js').then((m) => m.renderIndoor),
-  swaps: () => import('./ui/swaps.js').then((m) => m.renderSwaps),
-  impact: () => import('./ui/impact.js').then((m) => m.renderImpact),
-  chat: () => import('./ui/chat.js').then((m) => m.renderChat),
+  today:    () => import('./ui/dashboard.js').then((m) => m.renderDashboard),
+  plan:     () => import('./ui/plan.js').then((m) => m.renderPlan),
+  indoor:   () => import('./ui/indoor.js').then((m) => m.renderIndoor),
+  swaps:    () => import('./ui/swaps.js').then((m) => m.renderSwaps),
+  impact:   () => import('./ui/impact.js').then((m) => m.renderImpact),
+  chat:     () => import('./ui/chat.js').then((m) => m.renderChat),
   settings: () => import('./ui/settings.js').then((m) => m.renderSettings)
 };
 
-let state = loadState();
+const store = createStore();
 let aiAvailable = false;
 let currentTab = 'today';
 
@@ -28,21 +34,25 @@ const scenarioSelect = document.getElementById('scenario-select');
 const langToggle = document.getElementById('lang-toggle');
 const themeToggle = document.getElementById('theme-toggle');
 
+/**
+ * Announce a message politely via the screen-reader live region.
+ * @param {string} message
+ */
 function announce(message) {
   if (!announcer) return;
   announcer.textContent = '';
-  setTimeout(() => {
-    announcer.textContent = String(message || '');
-  }, 30);
+  setTimeout(() => { announcer.textContent = String(message || ''); }, 30);
 }
 
 function applyAppearance() {
+  const state = store.get();
   const lang = state.profile.language || 'en';
   document.documentElement.lang = lang;
   document.documentElement.setAttribute('data-theme', state.theme || 'auto');
   document.documentElement.setAttribute('data-text-size', state.textSize || '100');
 
   const t = STRINGS[lang] || STRINGS.en;
+  document.title = `${t.appName} — ${t.tabs[currentTab] || t.tabs.today}`;
   document.getElementById('skip-link').textContent = t.skipToContent;
   document.getElementById('demo-banner-text').textContent = t.demoBanner;
   document.getElementById('app-tagline').textContent = t.tagline;
@@ -53,150 +63,123 @@ function applyAppearance() {
   if (scenarioSelect) {
     scenarioSelect.value = state.scenario;
     for (const opt of scenarioSelect.options) {
-      if (t.scenarios[opt.value]) {
-        opt.textContent = t.scenarios[opt.value];
-      }
+      if (t.scenarios[opt.value]) opt.textContent = t.scenarios[opt.value];
     }
   }
-
   if (langToggle) {
     langToggle.textContent = lang === 'en' ? 'हिन्दी' : 'English';
+    langToggle.setAttribute('aria-pressed', String(lang === 'hi'));
   }
 
   const navLinks = document.querySelectorAll('#nav-list a[data-tab]');
   for (const link of navLinks) {
     const key = link.getAttribute('data-tab');
-    if (t.tabs[key]) {
-      link.textContent = t.tabs[key];
-    }
-    if (key === currentTab) {
-      link.setAttribute('aria-current', 'page');
-    } else {
-      link.removeAttribute('aria-current');
-    }
+    if (t.tabs[key]) link.textContent = t.tabs[key];
+    if (key === currentTab) link.setAttribute('aria-current', 'page');
+    else link.removeAttribute('aria-current');
   }
 }
 
 function buildRenderContext() {
+  const state = store.get();
   const lang = state.profile.language || 'en';
   const t = STRINGS[lang] || STRINGS.en;
   const cityData = getCityData(state.profile.city, state.scenario);
   const category = getAqiCategory(cityData.aqi);
   const riskInfo = getRiskTier(cityData.aqi, state.profile);
   const windows = findBestAndWorstWindows(cityData.hourlyAqi);
-  const plan = generateDailyPlan(cityData, state.profile, riskInfo, windows, lang);
-  const indoorHacks = getIndoorRecommendations(state.profile, riskInfo, windows, cityData, lang);
-  const swaps = getSustainableSwaps(state.profile, riskInfo, lang);
 
   return {
-    state,
-    lang,
-    t,
-    aiAvailable,
-    cityData,
-    category,
-    riskInfo,
-    windows,
-    plan,
-    indoorHacks,
-    swaps,
+    state, lang, t, aiAvailable, cityData, category, riskInfo, windows,
+    plan:        generateDailyPlan(cityData, state.profile, riskInfo, windows, lang),
+    indoorHacks: getIndoorRecommendations(state.profile, riskInfo, windows, cityData, lang),
+    swaps:       getSustainableSwaps(state.profile, riskInfo, lang),
     announce,
     onToggleHack: (hackId, checked) => {
-      const next = new Set(state.checkedHacks || []);
+      const next = new Set(store.get().checkedHacks || []);
       if (checked) next.add(hackId);
       else next.delete(hackId);
-      state = { ...state, checkedHacks: [...next] };
-      saveState(state);
-      renderCurrentTab();
+      store.set({ checkedHacks: [...next] });
     },
-    onUpdateState: (patch) => {
-      state = { ...state, ...patch };
-      saveState(state);
-      applyAppearance();
-      renderCurrentTab();
-    },
+    onUpdateState: (patch) => store.set(patch),
     onLoadPersona: (personaId) => {
       const found = PERSONAS.find((p) => p.id === personaId);
       if (!found) return;
-      state = {
-        ...state,
-        personaId: found.id,
-        profile: { ...found.profile, language: state.profile.language }
-      };
-      saveState(state);
-      applyAppearance();
-      renderCurrentTab();
+      store.set({ personaId: found.id, profile: { ...found.profile, language: store.get().profile.language } });
     },
     onDeleteData: () => {
-      state = clearState();
-      applyAppearance();
-      renderCurrentTab();
+      store.reset();
+      const heading = document.getElementById('view-heading');
+      if (heading) heading.focus();
     }
   };
 }
 
-async function renderCurrentTab() {
-  const loader = TAB_LOADERS[currentTab] || TAB_LOADERS.today;
-  const renderFn = await loader();
-  const ctx = buildRenderContext();
-  clearContainer(tabRoot);
-  renderFn(tabRoot, ctx);
+async function renderCurrentTab(moveFocus = false) {
+  try {
+    const loader = TAB_LOADERS[currentTab] || TAB_LOADERS.today;
+    const renderFn = await loader();
+    const ctx = buildRenderContext();
+    clearContainer(tabRoot);
+    renderFn(tabRoot, ctx);
+    if (moveFocus) {
+      const heading = document.getElementById('view-heading');
+      if (heading) heading.focus();
+    }
+  } catch {
+    announce('Unable to render this view. Please reload.');
+  }
 }
 
-function syncTabFromHash() {
+function syncTabFromHash(moveFocus = false) {
   const hash = (window.location.hash || '#today').replace('#', '');
   currentTab = TAB_LOADERS[hash] ? hash : 'today';
   applyAppearance();
-  renderCurrentTab();
+  renderCurrentTab(moveFocus);
 }
 
 async function checkAiHealth() {
   try {
     const res = await fetch('/api/health', { method: 'GET' });
-    if (res.ok) {
-      const data = await res.json();
-      aiAvailable = Boolean(data?.ai);
-    }
+    if (res.ok) aiAvailable = Boolean((await res.json())?.ai);
   } catch {
+    // Static hosting without /api: offline local engine remains active.
     aiAvailable = false;
   }
   applyAppearance();
 }
 
+store.subscribe(() => {
+  applyAppearance();
+  renderCurrentTab(false);
+});
+
 if (scenarioSelect) {
   scenarioSelect.addEventListener('change', (e) => {
-    state = { ...state, scenario: e.target.value };
-    saveState(state);
-    renderCurrentTab();
-    announce(`${STRINGS[state.profile.language].scenarioLabel}: ${e.target.value}`);
+    store.set({ scenario: e.target.value });
+    announce(`${STRINGS[store.get().profile.language].scenarioLabel}: ${e.target.value}`);
   });
 }
 
 if (langToggle) {
   langToggle.addEventListener('click', () => {
-    const nextLang = state.profile.language === 'en' ? 'hi' : 'en';
-    state = { ...state, profile: { ...state.profile, language: nextLang } };
-    saveState(state);
-    applyAppearance();
-    renderCurrentTab();
+    const cur = store.get();
+    const nextLang = cur.profile.language === 'en' ? 'hi' : 'en';
+    store.set({ profile: { ...cur.profile, language: nextLang } });
   });
 }
 
 if (themeToggle) {
   themeToggle.addEventListener('click', () => {
     const order = ['auto', 'light', 'dark', 'high-contrast'];
-    const idx = order.indexOf(state.theme);
-    const nextTheme = order[(idx + 1) % order.length];
-    state = { ...state, theme: nextTheme };
-    saveState(state);
-    applyAppearance();
+    const nextTheme = order[(order.indexOf(store.get().theme) + 1) % order.length];
+    store.set({ theme: nextTheme });
     announce(`Theme: ${nextTheme}`);
   });
 }
 
-window.addEventListener('hashchange', syncTabFromHash);
+window.addEventListener('hashchange', () => syncTabFromHash(true));
 
 applyAppearance();
-syncTabFromHash();
+syncTabFromHash(false);
 checkAiHealth();
-

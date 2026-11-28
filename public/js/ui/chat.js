@@ -3,34 +3,30 @@ import { answerLocally } from '../engine/assistant.js';
 
 const SUGGESTIONS = {
   en: [
-    'Which mask fits best for smog?',
     'When should we open windows today?',
     'How do I build a DIY box-fan filter?',
-    'Do indoor plants clean air?',
-    'What should we do for school and kids?',
-    'Why is winter air so polluted?'
+    'Should I take metro or carpool to commute?',
+    'Which mask fits best and how much does it cut?'
   ],
   hi: [
-    'स्मॉग के लिए कौन सा मास्क सबसे अच्छा है?',
     'आज खिड़कियां कब खोलनी चाहिए?',
     'कम बजट में DIY बॉक्स-फैन फिल्टर कैसे बनाएं?',
-    'क्या इनडोर पौधे स्मॉग साफ करते हैं?',
-    'स्कूल और बच्चों के लिए क्या करें?',
-    'सर्दियों में हवा इतनी खराब क्यों होती है?'
+    'मेट्रो या कारपूल से कितना उत्सर्जन बचता है?',
+    'कौन सा मास्क सबसे अच्छा है?'
   ]
 };
 
+/**
+ * Render the Ask ClearBreath chat tab (offline coach + optional Gemini AI).
+ * @param {HTMLElement} container
+ * @param {object} ctx
+ */
 export function renderChat(container, ctx) {
   const { cityData, riskInfo, windows, state, aiAvailable, t, lang, announce } = ctx;
   const isHi = lang === 'hi';
   const cityName = isHi ? cityData.nameHi : cityData.nameEn;
 
-  const log = el('div', {
-    className: 'chat-log',
-    role: 'log',
-    'aria-live': 'polite',
-    'aria-label': t.chat.title
-  });
+  const log = el('div', { className: 'chat-log', role: 'log', 'aria-live': 'polite', 'aria-label': t.chat.title });
 
   function appendMessage(sender, text, metaNote = '') {
     const bubble = el('div', { className: `chat-msg chat-${sender}` }, [
@@ -43,12 +39,7 @@ export function renderChat(container, ctx) {
 
   appendMessage('bot', t.chat.welcome, aiAvailable ? t.aiBadgeOn : t.aiBadgeOff);
 
-  const input = el('textarea', {
-    id: 'chat-question',
-    rows: 2,
-    maxLength: 400,
-    placeholder: t.chat.placeholder
-  });
+  const input = el('textarea', { id: 'chat-question', rows: 2, maxLength: 400, placeholder: t.chat.placeholder });
 
   async function submitQuestion(rawText) {
     const q = String(rawText || '').trim().slice(0, 400);
@@ -65,15 +56,10 @@ export function renderChat(container, ctx) {
           body: JSON.stringify({
             question: q,
             context: {
-              city: state.profile.city,
-              aqi: cityData.aqi,
-              tier: riskInfo.tier,
-              mode: state.profile.mode,
-              language: lang,
-              asthmaOrCopd: state.profile.asthmaOrCopd,
-              heartCondition: state.profile.heartCondition,
-              pregnancy: state.profile.pregnancy,
-              commuteMode: state.profile.commuteMode,
+              city: state.profile.city, aqi: cityData.aqi, tier: riskInfo.tier,
+              mode: state.profile.mode, language: lang,
+              asthmaOrCopd: state.profile.asthmaOrCopd, heartCondition: state.profile.heartCondition,
+              pregnancy: state.profile.pregnancy, commuteMode: state.profile.commuteMode,
               cookingFuel: state.profile.cookingFuel
             }
           })
@@ -82,45 +68,26 @@ export function renderChat(container, ctx) {
           const data = await res.json();
           if (data.ai && data.answer) {
             appendMessage('bot', data.answer, t.aiNotice);
-            announce(data.answer);
             return;
           }
         }
       } catch {
-        // Silent fallback to local engine
+        // Network/API unavailable: silently fall back to offline coach.
       }
     }
 
-    const local = answerLocally(
-      q,
-      {
-        cityName,
-        aqi: cityData.aqi,
-        tier: riskInfo.tier,
-        cleanestWindow: windows.best.label
-      },
-      lang
-    );
-    const fullText = local.examples && local.examples.length
-      ? `${local.answer} ${local.examples.join(' | ')}`
-      : local.answer;
+    const local = answerLocally(q, { cityName, aqi: cityData.aqi, tier: riskInfo.tier, cleanestWindow: windows.best.label }, lang);
+    const fullText = local.examples && local.examples.length ? `${local.answer} ${local.examples.join(' | ')}` : local.answer;
     appendMessage('bot', fullText, t.aiBadgeOff);
-    announce(fullText);
   }
 
   input.addEventListener('keydown', (e) => {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      submitQuestion(input.value);
-    }
+    if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); submitQuestion(input.value); }
   });
 
   const form = el('form', {
     className: 'chat-form',
-    onSubmit: (e) => {
-      e.preventDefault();
-      submitQuestion(input.value);
-    }
+    onSubmit: (e) => { e.preventDefault(); submitQuestion(input.value); }
   }, [
     el('label', { for: 'chat-question', textContent: t.chat.inputLabel }),
     el('div', { className: 'chat-input-row' }, [
@@ -131,26 +98,19 @@ export function renderChat(container, ctx) {
 
   const chips = el('div', { className: 'chip-row', 'aria-label': t.chat.suggestionsLabel },
     (SUGGESTIONS[lang] || SUGGESTIONS.en).map((q) =>
-      el('button', {
-        type: 'button',
-        className: 'chip-btn',
-        textContent: q,
-        onClick: () => submitQuestion(q)
-      })
+      el('button', { type: 'button', className: 'chip-btn', textContent: q, onClick: () => submitQuestion(q) })
     )
   );
 
   const frag = document.createDocumentFragment();
   frag.appendChild(el('section', { className: 'card' }, [
     el('div', { className: 'hack-head' }, [
-      el('h2', { textContent: t.chat.title }),
+      el('h2', { id: 'view-heading', tabindex: '-1', textContent: t.chat.title }),
       el('span', { className: 'pill', textContent: aiAvailable ? t.aiBadgeOn : t.aiBadgeOff })
     ]),
     el('p', { className: 'muted-text', textContent: t.chat.subtitle }),
-    chips,
-    log,
-    form
+    chips, log, form
   ]));
   container.appendChild(frag);
+  announce(t.chat.title);
 }
-

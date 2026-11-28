@@ -1,112 +1,92 @@
 /**
- * Pure AQI categorization, household sensitivity multiplier, risk tier,
- * and 24-hour best/worst window calculations.
+ * @module aqi
+ * @description Pure AQI categorization, household sensitivity multiplier,
+ * risk tier, and 24-hour best/worst window calculations.
+ * No DOM, storage or network access.
  */
 
+import {
+  AQI_CATEGORIES,
+  TIER_DEFINITIONS,
+  SENSITIVITY_MULTIPLIERS,
+  WINDOW_SIZE_HOURS
+} from './constants.js';
+
+/** @typedef {import('./constants.js').AQI_CATEGORIES[number]} AqiCategory */
+
+/**
+ * @typedef {Object} RiskTierResult
+ * @property {number} tier          - 0–5 risk tier
+ * @property {string} label         - English tier label
+ * @property {string} labelHi       - Hindi tier label
+ * @property {number} effectiveAqi  - AQI × multiplier (rounded)
+ * @property {number} multiplier    - Household sensitivity multiplier
+ * @property {string[]} reasons     - English explanations for the multiplier
+ * @property {string[]} reasonsHi   - Hindi explanations for the multiplier
+ */
+
+/**
+ * @typedef {Object} WindowResult
+ * @property {number} startHour - Start hour (0–23)
+ * @property {number} endHour   - End hour (startHour + WINDOW_SIZE_HOURS)
+ * @property {number} avgAqi    - Average AQI over the window
+ * @property {string} label     - Human-readable "HH:00–HH:00" label
+ */
+
+/** @type {Map<string, RiskTierResult | {best: WindowResult, worst: WindowResult}>} */
 const memoCache = new Map();
 
+/**
+ * Retrieve a memoized result or compute and cache it.
+ * Cache is bounded to 200 entries to avoid unbounded memory growth.
+ * @template T
+ * @param {string} key
+ * @param {() => T} compute
+ * @returns {T}
+ */
 function memoize(key, compute) {
-  if (memoCache.has(key)) {
-    return memoCache.get(key);
-  }
-  if (memoCache.size > 200) {
-    memoCache.clear();
-  }
+  if (memoCache.has(key)) return /** @type {T} */ (memoCache.get(key));
+  if (memoCache.size > 200) memoCache.clear();
   const result = compute();
   memoCache.set(key, result);
   return result;
 }
 
-const AQI_CATEGORIES = [
-  {
-    max: 50,
-    token: 'good',
-    iconShape: 'circle',
-    label: 'Good',
-    labelHi: 'अच्छा',
-    description: 'Air quality is satisfactory with little or no risk.',
-    descriptionHi: 'वायु गुणवत्ता संतोषजनक है और जोखिम बहुत कम है।'
-  },
-  {
-    max: 100,
-    token: 'moderate',
-    iconShape: 'triangle',
-    label: 'Moderate',
-    labelHi: 'मध्यम',
-    description: 'Acceptable air quality, though unusually sensitive people may notice mild effects.',
-    descriptionHi: 'वायु गुणवत्ता ठीक है, हालांकि अत्यधिक संवेदनशील लोगों को हल्का असर हो सकता है।'
-  },
-  {
-    max: 150,
-    token: 'sensitive',
-    iconShape: 'diamond',
-    label: 'Unhealthy for Sensitive Groups',
-    labelHi: 'संवेदनशील समूहों के लिए अस्वस्थ',
-    description: 'Children, elders, pregnant people, and those with heart or lung conditions may be affected.',
-    descriptionHi: 'बच्चों, बुज़ुर्गों, गर्भवती महिलाओं और हृदय या फेफड़ों के रोगियों को असर हो सकता है।'
-  },
-  {
-    max: 200,
-    token: 'unhealthy',
-    iconShape: 'octagon',
-    label: 'Unhealthy',
-    labelHi: 'अस्वस्थ',
-    description: 'Everyone may begin to experience health effects; sensitive groups face greater risk.',
-    descriptionHi: 'सभी को स्वास्थ्य प्रभाव महसूस हो सकते हैं; संवेदनशील समूहों को अधिक जोखिम है।'
-  },
-  {
-    max: 300,
-    token: 'very-unhealthy',
-    iconShape: 'alert',
-    label: 'Very Unhealthy',
-    labelHi: 'बहुत अस्वस्थ',
-    description: 'Health alert: increased risk of respiratory and heart irritation for everyone.',
-    descriptionHi: 'स्वास्थ्य चेतावनी: सभी के लिए श्वसन और हृदय संबंधी जलन का जोखिम अधिक है।'
-  },
-  {
-    max: Infinity,
-    token: 'hazardous',
-    iconShape: 'hazard',
-    label: 'Hazardous',
-    labelHi: 'खतरनाक',
-    description: 'Emergency-level air pollution. Everyone should minimize outdoor exposure.',
-    descriptionHi: 'आपातकालीन स्तर का प्रदूषण। सभी को बाहर निकलना न्यूनतम रखना चाहिए।'
-  }
-];
-
-const TIER_LABELS = [
-  { tier: 0, max: 50, label: 'Clean', labelHi: 'स्वच्छ' },
-  { tier: 1, max: 100, label: 'Mild', labelHi: 'हल्का' },
-  { tier: 2, max: 150, label: 'Caution', labelHi: 'सावधानी' },
-  { tier: 3, max: 200, label: 'High', labelHi: 'उच्च' },
-  { tier: 4, max: 300, label: 'Very High', labelHi: 'अत्यधिक उच्च' },
-  { tier: 5, max: Infinity, label: 'Severe', labelHi: 'गंभीर' }
-];
+/**
+ * Format an hour number as "HH:00".
+ * @param {number} hour
+ * @returns {string}
+ */
+function formatHour(hour) {
+  return `${String(((hour % 24) + 24) % 24).padStart(2, '0')}:00`;
+}
 
 /**
  * Map a numeric US EPA AQI value to its category metadata.
  * @param {number} aqi
+ * @returns {AqiCategory & { aqi: number }}
  */
 export function getAqiCategory(aqi) {
-  const safeAqi = Number.isFinite(aqi) ? Math.max(0, aqi) : 0;
-  for (const cat of AQI_CATEGORIES) {
-    if (safeAqi <= cat.max) {
-      return { ...cat, aqi: Math.round(safeAqi) };
-    }
-  }
-  return { ...AQI_CATEGORIES[AQI_CATEGORIES.length - 1], aqi: Math.round(safeAqi) };
+  const safe = Number.isFinite(aqi) ? Math.max(0, aqi) : 0;
+  const cat = AQI_CATEGORIES.find((c) => safe <= c.max) ?? AQI_CATEGORIES[AQI_CATEGORIES.length - 1];
+  return { ...cat, aqi: Math.round(safe) };
 }
 
 /**
  * Compute household sensitivity multiplier (MAX of present groups) and effective risk tier.
- * @param {number} aqi
- * @param {object} profile
- * @returns {{ tier: number, label: string, labelHi: string, effectiveAqi: number, multiplier: number, reasons: string[], reasonsHi: string[] }}
+ * @param {number} aqi - Outdoor AQI
+ * @param {object} [profile] - Household profile flags
+ * @param {number} [profile.childrenUnder12]
+ * @param {number} [profile.elders65Plus]
+ * @param {boolean} [profile.pregnancy]
+ * @param {boolean} [profile.asthmaOrCopd]
+ * @param {boolean} [profile.heartCondition]
+ * @returns {RiskTierResult}
  */
 export function getRiskTier(aqi, profile = {}) {
-  const safeAqi = Number.isFinite(aqi) ? Math.max(0, aqi) : 0;
+  const safe = Number.isFinite(aqi) ? Math.max(0, aqi) : 0;
   const sig = JSON.stringify([
-    Math.round(safeAqi),
+    Math.round(safe),
     Number(profile.childrenUnder12 || 0) > 0,
     Number(profile.elders65Plus || 0) > 0,
     Boolean(profile.pregnancy),
@@ -115,12 +95,12 @@ export function getRiskTier(aqi, profile = {}) {
   ]);
 
   return memoize(`tier:${sig}`, () => {
-    let multiplier = 1.0;
+    let multiplier = SENSITIVITY_MULTIPLIERS.generalAdult;
     const reasons = [];
     const reasonsHi = [];
 
     if (profile.asthmaOrCopd || profile.heartCondition) {
-      multiplier = Math.max(multiplier, 1.5);
+      multiplier = Math.max(multiplier, SENSITIVITY_MULTIPLIERS.asthmaOrCopdOrHeart);
       if (profile.asthmaOrCopd) {
         reasons.push('Household member with asthma or COPD (1.5x sensitivity)');
         reasonsHi.push('परिवार में अस्थमा या COPD सदस्य (1.5x संवेदनशीलता)');
@@ -130,97 +110,62 @@ export function getRiskTier(aqi, profile = {}) {
         reasonsHi.push('परिवार में हृदय रोगी सदस्य (1.5x संवेदनशीलता)');
       }
     }
-
     if (profile.pregnancy) {
-      multiplier = Math.max(multiplier, 1.3);
+      multiplier = Math.max(multiplier, SENSITIVITY_MULTIPLIERS.pregnancy);
       reasons.push('Pregnancy in household (1.3x sensitivity)');
       reasonsHi.push('परिवार में गर्भावस्था (1.3x संवेदनशीलता)');
     }
-
     if (Number(profile.childrenUnder12 || 0) > 0) {
-      multiplier = Math.max(multiplier, 1.25);
+      multiplier = Math.max(multiplier, SENSITIVITY_MULTIPLIERS.childUnder12);
       reasons.push('Children under 12 in household (1.25x sensitivity)');
       reasonsHi.push('12 वर्ष से कम उम्र के बच्चे (1.25x संवेदनशीलता)');
     }
-
     if (Number(profile.elders65Plus || 0) > 0) {
-      multiplier = Math.max(multiplier, 1.25);
+      multiplier = Math.max(multiplier, SENSITIVITY_MULTIPLIERS.elder65Plus);
       reasons.push('Elders 65+ in household (1.25x sensitivity)');
       reasonsHi.push('65+ बुज़ुर्ग सदस्य (1.25x संवेदनशीलता)');
     }
-
     if (reasons.length === 0) {
       reasons.push('General adult household baseline (1.0x sensitivity)');
       reasonsHi.push('सामान्य वयस्क आधार (1.0x संवेदनशीलता)');
     }
 
-    const effectiveAqi = Math.round(safeAqi * multiplier);
-    const matched =
-      TIER_LABELS.find((t) => effectiveAqi <= t.max) ||
-      TIER_LABELS[TIER_LABELS.length - 1];
-
-    return {
-      tier: matched.tier,
-      label: matched.label,
-      labelHi: matched.labelHi,
-      effectiveAqi,
-      multiplier,
-      reasons,
-      reasonsHi
-    };
+    const effectiveAqi = Math.round(safe * multiplier);
+    const matched = TIER_DEFINITIONS.find((t) => effectiveAqi <= t.max) ?? TIER_DEFINITIONS[TIER_DEFINITIONS.length - 1];
+    return { tier: matched.tier, label: matched.label, labelHi: matched.labelHi, effectiveAqi, multiplier, reasons, reasonsHi };
   });
-}
-
-function formatHour(hour) {
-  const h = ((hour % 24) + 24) % 24;
-  return `${String(h).padStart(2, '0')}:00`;
 }
 
 /**
  * Find cleanest and worst contiguous 2-hour windows from a 24-hour AQI array.
- * @param {number[]} hourlyAqi
+ * @param {number[]} hourlyAqi - Array of 24 AQI values (index = hour of day)
+ * @returns {{ best: WindowResult, worst: WindowResult }}
  */
 export function findBestAndWorstWindows(hourlyAqi) {
-  if (!Array.isArray(hourlyAqi) || hourlyAqi.length < 2) {
+  if (!Array.isArray(hourlyAqi) || hourlyAqi.length < WINDOW_SIZE_HOURS) {
     return {
-      best: { startHour: 13, endHour: 15, avgAqi: 0, label: '13:00–15:00' },
-      worst: { startHour: 6, endHour: 8, avgAqi: 0, label: '06:00–08:00' }
+      best:  { startHour: 13, endHour: 15, avgAqi: 0, label: '13:00–15:00' },
+      worst: { startHour: 6,  endHour: 8,  avgAqi: 0, label: '06:00–08:00' }
     };
   }
 
-  const sig = hourlyAqi.join(',');
-  return memoize(`win:${sig}`, () => {
-    let bestStart = 0;
-    let bestAvg = Infinity;
-    let worstStart = 0;
-    let worstAvg = -Infinity;
+  return memoize(`win:${hourlyAqi.join(',')}`, () => {
+    let bestStart = 0, bestAvg = Infinity;
+    let worstStart = 0, worstAvg = -Infinity;
 
-    for (let i = 0; i < hourlyAqi.length - 1; i++) {
-      const avg = (Number(hourlyAqi[i]) + Number(hourlyAqi[i + 1])) / 2;
-      if (avg < bestAvg) {
-        bestAvg = avg;
-        bestStart = i;
-      }
-      if (avg > worstAvg) {
-        worstAvg = avg;
-        worstStart = i;
-      }
+    for (let i = 0; i <= hourlyAqi.length - WINDOW_SIZE_HOURS; i++) {
+      const avg = hourlyAqi.slice(i, i + WINDOW_SIZE_HOURS).reduce((s, v) => s + Number(v), 0) / WINDOW_SIZE_HOURS;
+      if (avg < bestAvg)  { bestAvg  = avg; bestStart  = i; }
+      if (avg > worstAvg) { worstAvg = avg; worstStart = i; }
     }
 
-    return {
-      best: {
-        startHour: bestStart,
-        endHour: bestStart + 2,
-        avgAqi: Math.round(bestAvg),
-        label: `${formatHour(bestStart)}–${formatHour(bestStart + 2)}`
-      },
-      worst: {
-        startHour: worstStart,
-        endHour: worstStart + 2,
-        avgAqi: Math.round(worstAvg),
-        label: `${formatHour(worstStart)}–${formatHour(worstStart + 2)}`
-      }
-    };
+    const makeWindow = (start, avg) => ({
+      startHour: start,
+      endHour:   start + WINDOW_SIZE_HOURS,
+      avgAqi:    Math.round(avg),
+      label:     `${formatHour(start)}–${formatHour(start + WINDOW_SIZE_HOURS)}`
+    });
+
+    return { best: makeWindow(bestStart, bestAvg), worst: makeWindow(worstStart, worstAvg) };
   });
 }
-

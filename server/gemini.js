@@ -1,6 +1,12 @@
+/**
+ * @module gemini
+ * @description Optional server-side Gemini AI integration with prompt-injection
+ * boundaries, 8-second timeout, 1 retry, and HTML tag stripping.
+ */
+
 import { sanitiseOutput } from './security.js';
 
-const SYSTEM_INSTRUCTION = [
+export const SYSTEM_INSTRUCTION = [
   'You are ClearBreath, an air quality coach for families and communities.',
   'Give practical, low-emission, non-medical advice.',
   'Refuse to diagnose or give medication dosing.',
@@ -41,23 +47,12 @@ export function buildGeminiRequestBody(validated) {
   ].join('\n');
 
   return {
-    systemInstruction: {
-      parts: [{ text: SYSTEM_INSTRUCTION }]
-    },
-    contents: [
-      {
-        role: 'user',
-        parts: [
-          {
-            text: `CONTEXT:\n${contextSummary}\n\nUSER_QUESTION_DATA:\n"""\n${question}\n"""`
-          }
-        ]
-      }
-    ],
-    generationConfig: {
-      temperature: 0.4,
-      maxOutputTokens: 320
-    }
+    systemInstruction: { parts: [{ text: SYSTEM_INSTRUCTION }] },
+    contents: [{
+      role: 'user',
+      parts: [{ text: `CONTEXT:\n${contextSummary}\n\nUSER_QUESTION_DATA:\n"""\n${question}\n"""` }]
+    }],
+    generationConfig: { temperature: 0.4, maxOutputTokens: 320 }
   };
 }
 
@@ -66,43 +61,35 @@ export function buildGeminiRequestBody(validated) {
  * @param {string} apiKey
  * @param {string} model
  * @param {object} body
+ * @param {typeof fetch} [fetchFn]
  * @returns {Promise<{ ok: boolean, text?: string, retryable?: boolean }>}
  */
-async function callGeminiOnce(apiKey, model, body) {
-  const safeModel = encodeURIComponent(model.trim());
-  const url = `https://generativelanguage.googleapis.com/v1beta/models/${safeModel}:generateContent`;
-
+async function callGeminiOnce(apiKey, model, body, fetchFn = fetch) {
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model.trim())}:generateContent`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
 
   try {
-    const response = await fetch(url, {
+    const response = await fetchFn(url, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-goog-api-key': apiKey.trim()
-      },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey.trim() },
       body: JSON.stringify(body),
       signal: controller.signal
     });
 
     if (!response.ok) {
-      const retryable = response.status === 429 || response.status >= 500;
-      return { ok: false, retryable };
+      return { ok: false, retryable: response.status === 429 || response.status >= 500 };
     }
 
     const data = await response.json();
-    const rawText =
-      data?.candidates?.[0]?.content?.parts
-        ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
-        .join('') ?? '';
+    const rawText = data?.candidates?.[0]?.content?.parts
+      ?.map((p) => (typeof p?.text === 'string' ? p.text : ''))
+      .join('') ?? '';
 
     const clean = sanitiseOutput(rawText);
-    if (!clean) {
-      return { ok: false, retryable: false };
-    }
-    return { ok: true, text: clean };
+    return clean ? { ok: true, text: clean } : { ok: false, retryable: false };
   } catch {
+    // Network, timeout, or JSON parse failure: treat as retryable fallback.
     return { ok: false, retryable: true };
   } finally {
     clearTimeout(timer);
@@ -113,29 +100,24 @@ async function callGeminiOnce(apiKey, model, body) {
  * Ask Gemini with at most one retry on transient errors.
  * Never throws; returns fallback flag on any failure.
  * @param {{ question: string, context: object }} validated
+ * @param {{ fetchFn?: typeof fetch, apiKey?: string, model?: string }} [options]
  * @returns {Promise<{ ok: boolean, answer?: string, fallback?: boolean }>}
  */
-export async function askGemini(validated) {
-  if (!isAiConfigured()) {
+export async function askGemini(validated, options = {}) {
+  const apiKey = options.apiKey ?? process.env.GEMINI_API_KEY;
+  const model  = options.model  ?? process.env.GEMINI_MODEL;
+  if (!apiKey || !apiKey.trim() || !model || !model.trim()) {
     return { ok: false, fallback: true };
   }
 
-  const apiKey = process.env.GEMINI_API_KEY;
-  const model = process.env.GEMINI_MODEL;
   const body = buildGeminiRequestBody(validated);
-
-  const first = await callGeminiOnce(apiKey, model, body);
-  if (first.ok) {
-    return { ok: true, answer: first.text };
-  }
+  const fetchFn = options.fetchFn ?? fetch;
+  const first = await callGeminiOnce(apiKey, model, body, fetchFn);
+  if (first.ok) return { ok: true, answer: first.text };
 
   if (first.retryable) {
-    const second = await callGeminiOnce(apiKey, model, body);
-    if (second.ok) {
-      return { ok: true, answer: second.text };
-    }
+    const second = await callGeminiOnce(apiKey, model, body, fetchFn);
+    if (second.ok) return { ok: true, answer: second.text };
   }
-
   return { ok: false, fallback: true };
 }
-

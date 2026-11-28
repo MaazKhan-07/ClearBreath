@@ -1,3 +1,9 @@
+/**
+ * @module assistant
+ * @description Offline keyword-and-synonym intent matcher and deterministic
+ * household Coach Summary builder. Pure functions — no network or DOM access.
+ */
+
 import { KNOWLEDGE_ENTRIES } from '../data/knowledge.js';
 
 const MAX_INPUT_CHARS = 400;
@@ -11,21 +17,60 @@ const EXAMPLE_QUESTIONS_EN = [
   'Which mask fits best for smog?',
   'When should we open windows today?',
   'How do I build a DIY box-fan filter?',
-  'Why is winter air so polluted?'
+  'How much exposure does an N95 save?'
 ];
 
 const EXAMPLE_QUESTIONS_HI = [
   'स्मॉग के लिए कौन सा मास्क सबसे अच्छा है?',
   'आज खिड़कियां कब खोलनी चाहिए?',
   'कम बजट में DIY बॉक्स-फैन फिल्टर कैसे बनाएं?',
-  'सर्दियों में हवा इतनी खराब क्यों होती है?'
+  'N95 मास्क से जोखिम कितना कम होता है?'
 ];
 
 /**
- * Local offline keyword-and-synonym intent matcher.
- * @param {string} rawQuestion
- * @param {{ cityName?: string, aqi?: number, tier?: number, cleanestWindow?: string }} context
+ * Build a short deterministic Coach Summary paragraph personalised to the household.
+ * @param {object} cityData
+ * @param {object} profile
+ * @param {object} riskInfo
+ * @param {object} windows
  * @param {'en'|'hi'} [lang]
+ * @returns {string}
+ */
+export function buildCoachSummary(cityData, profile, riskInfo, windows, lang = 'en') {
+  const isHi = lang === 'hi';
+  const city = isHi ? cityData.nameHi : cityData.nameEn;
+  const isCommunity = profile.mode === 'community';
+
+  if (isHi) {
+    const target = isCommunity ? 'आपके मोहल्ले/RWA' : 'आपके परिवार';
+    const advice = riskInfo.tier >= 4
+      ? `घर के अंदर रहें, शाम से पहले खिड़कियां सील करें और ${windows.best.label} के बाहर अनावश्यक यात्रा टालें।`
+      : riskInfo.tier >= 2
+        ? `बाहरी गतिविधियों को सबसे साफ समय (${windows.best.label}) में रखें और लंबी यात्रा में N95 पहनें।`
+        : `आज हवा अपेक्षाकृत साफ है—सैर और प्राकृतिक वेंटिलेशन का आनंद लें।`;
+    return `${city} में सिम्युलेटेड AQI ${cityData.aqi} है, जो ${target} के लिए प्रभावी टियर ${riskInfo.tier} (${riskInfo.effectiveAqi}) बनता है। ${advice}`;
+  }
+
+  const target = isCommunity ? 'your neighbourhood RWA' : 'your household';
+  const advice = riskInfo.tier >= 4
+    ? `Stay indoors during peak hours, seal drafts before dusk, and limit essential trips outside ${windows.best.label}.`
+    : riskInfo.tier >= 2
+      ? `Shift outdoor time to the cleanest window (${windows.best.label}) and use a fitted N95 for longer commutes.`
+      : `Conditions are mild today—enjoy active travel and natural cross-ventilation.`;
+  return `In ${city}, simulated AQI is ${cityData.aqi}, placing ${target} at Risk Tier ${riskInfo.tier} (effective AQI ${riskInfo.effectiveAqi}). ${advice}`;
+}
+
+/**
+ * Match a user question against the curated bilingual knowledge base using
+ * keyword scoring and live context injection.
+ * @param {string} rawQuestion
+ * @param {object} [context]
+ * @param {string} [context.cityName]
+ * @param {number} [context.aqi]
+ * @param {number} [context.tier]
+ * @param {string} [context.cleanestWindow]
+ * @param {'en'|'hi'} [lang]
+ * @returns {{ matchedIntent: string, title?: string, answer: string, examples: string[] }}
  */
 export function answerLocally(rawQuestion, context = {}, lang = 'en') {
   const isHi = lang === 'hi';
@@ -58,9 +103,7 @@ export function answerLocally(rawQuestion, context = {}, lang = 'en') {
       const matched = isAscii
         ? new RegExp(`\\b${k.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`, 'i').test(lower)
         : lower.includes(k);
-      if (matched) {
-        score += k.includes(' ') ? 2 : 1;
-      }
+      if (matched) score += k.includes(' ') ? 2 : 1;
     }
     if (score > bestScore) {
       bestScore = score;

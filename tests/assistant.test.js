@@ -1,6 +1,6 @@
 import { describe, it } from 'node:test';
 import assert from 'node:assert/strict';
-import { answerLocally } from '../public/js/engine/assistant.js';
+import { answerLocally, buildCoachSummary } from '../public/js/engine/assistant.js';
 
 describe('Offline local assistant', () => {
   const ctx = { cityName: 'Delhi', aqi: 312, tier: 5, cleanestWindow: '13:00–15:00' };
@@ -44,6 +44,21 @@ describe('Offline local assistant', () => {
     const longInput = 'mask '.repeat(200);
     const res = answerLocally(longInput, ctx, 'en');
     assert.equal(res.matchedIntent, 'mask');
+
+    const emptyRes = answerLocally('   ', ctx, 'hi');
+    assert.equal(emptyRes.matchedIntent, 'fallback');
+    assert.equal(emptyRes.examples.length, 4);
+  });
+
+  it('builds deterministic Coach Summary in English and Hindi across tiers', () => {
+    const city = { nameEn: 'Delhi', nameHi: 'दिल्ली', aqi: 312 };
+    const win = { best: { label: '13:00–15:00' } };
+    const s1 = buildCoachSummary(city, { mode: 'family' }, { tier: 5, effectiveAqi: 468 }, win, 'en');
+    const s2 = buildCoachSummary(city, { mode: 'community' }, { tier: 2, effectiveAqi: 120 }, win, 'hi');
+    const s3 = buildCoachSummary(city, { mode: 'family' }, { tier: 0, effectiveAqi: 40 }, win, 'en');
+    assert.match(s1, /Delhi.*312.*Tier 5/);
+    assert.match(s2, /दिल्ली.*312/);
+    assert.match(s3, /mild/);
   });
 });
 

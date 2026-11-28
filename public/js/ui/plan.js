@@ -1,11 +1,16 @@
 import { el } from './dom.js';
 
+/**
+ * Render the My Day routine timeline tab.
+ * @param {HTMLElement} container
+ * @param {object} ctx
+ */
 export function renderPlan(container, ctx) {
   const { plan, t } = ctx;
   const frag = document.createDocumentFragment();
 
   frag.appendChild(el('section', { className: 'card' }, [
-    el('h2', { textContent: t.plan.title }),
+    el('h2', { id: 'view-heading', tabindex: '-1', textContent: t.plan.title }),
     el('p', { className: 'muted-text', textContent: t.plan.subtitle })
   ]));
 
@@ -20,7 +25,12 @@ export function renderPlan(container, ctx) {
           el('span', { className: `impact-tag tag-${block.impactTag}`, textContent: tagLabel })
         ]),
         el('p', { className: 'action-headline', textContent: block.action }),
-        el('p', { className: 'muted-text', textContent: block.why })
+        el('p', { className: 'impact-line', textContent: block.impactLine }),
+        el('p', { className: 'muted-text', textContent: block.why }),
+        el('details', { className: 'why-details' }, [
+          el('summary', { textContent: t.plan.whyWorks }),
+          el('p', { className: 'small-note', textContent: block.whyWorks })
+        ])
       ])
     );
   }
@@ -28,4 +38,3 @@ export function renderPlan(container, ctx) {
   frag.appendChild(list);
   container.appendChild(frag);
 }
-

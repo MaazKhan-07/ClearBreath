@@ -1,321 +1,137 @@
 /**
- * Complete English and Hindi UI strings.
+ * @module i18n
+ * @description Complete English and Hindi UI strings with 1:1 key parity.
  */
 
 export const STRINGS = {
   en: {
-    appName: 'ClearBreath',
-    tagline: 'Urban Air Quality Coach for Families & Communities',
-    skipToContent: 'Skip to main content',
-    demoBanner: 'Simulated demo data - not live readings · Late November winter smog scenario (US EPA AQI scale)',
-    healthDisclaimer:
-      'ClearBreath gives general wellness guidance, not medical advice. If you feel very unwell, contact a doctor or local emergency services.',
-    scenarioLabel: 'Demo scenario',
-    scenarios: {
-      severe: 'Severe Smog',
-      moderate: 'Moderate Day',
-      clean: 'Clean Day'
-    },
-    tabs: {
-      today: 'Today',
-      plan: 'My Day',
-      indoor: 'Indoor Air',
-      swaps: 'Greener Choices',
-      impact: 'Impact',
-      chat: 'Ask',
-      settings: 'Profile'
-    },
-    aiBadgeOn: 'Gemini AI coach active',
-    aiBadgeOff: 'Offline coach in use',
-    aiNotice: 'AI-generated, verify important decisions',
+    appName: 'ClearBreath', tagline: 'Urban Air Quality Coach for Families & Communities', skipToContent: 'Skip to main content',
+    demoBanner: 'Simulated demo data - not live readings · Late November winter smog (US EPA AQI)',
+    healthDisclaimer: 'ClearBreath gives general wellness guidance, not medical advice. If you feel very unwell, contact a doctor or local emergency services.',
+    scenarioLabel: 'Scenario', scenarios: { severe: 'Severe Smog', moderate: 'Moderate Day', clean: 'Clean Day' },
+    tabs: { today: 'Today', plan: 'My Day', indoor: 'Indoor Air', swaps: 'Greener Choices', impact: 'Impact', chat: 'Ask', settings: 'Profile' },
+    aiBadgeOn: 'Gemini AI active', aiBadgeOff: 'Offline coach in use', aiNotice: 'AI-generated, verify important decisions',
     today: {
-      title: 'Today’s Air Quality & Household Risk',
-      outdoorAqi: 'Simulated Outdoor AQI',
-      effectiveAqi: 'Household Effective AQI',
-      riskTier: 'Risk Tier',
-      multiplier: 'Sensitivity Multiplier',
-      whyMultiplier: 'Why this multiplier applies',
-      pollutantsTitle: 'Simulated Pollutant Breakdown',
-      hourlyTitle: '24-Hour AQI Pattern & Cleanest Window',
-      cleanestWindow: 'Cleanest 2-hr window',
-      worstWindow: 'Worst 2-hr window',
-      outlookTitle: '7-Day Simulated Outlook',
-      topActionsTitle: 'Top 3 Actions Right Now',
-      dominant: 'Dominant pollutant',
-      weather: 'Weather',
-      dataTableSummary: 'View hourly & 7-day data table'
+      title: 'Today’s Air Quality & Risk', coachSummary: 'Coach Summary', outdoorAqi: 'Simulated Outdoor AQI',
+      effectiveAqi: 'Effective AQI', riskTier: 'Risk Tier', multiplier: 'Sensitivity Multiplier', whyMultiplier: 'Driven by',
+      whyAirBad: 'Why the air is bad here', cityAction: 'Local priority', cityComparison: 'City Comparison (Simulated)',
+      choiceToImpact: 'Choice to Impact (If Plan Followed)', pollutantsTitle: 'Pollutant Breakdown',
+      hourlyTitle: '24-Hour AQI & Cleanest Window', cleanestWindow: 'Cleanest 2-hr', worstWindow: 'Worst 2-hr',
+      outlookTitle: '7-Day Outlook', topActionsTitle: 'Your 3 Best Moves Right Now',
+      dominant: 'Dominant', weather: 'Weather', dataTableSummary: 'View data table'
     },
     plan: {
-      title: 'My Low-Exposure, Low-Emission Day',
-      subtitle: 'Tailored to your household risk tier, commute, and cleanest 2-hour window.',
-      impactLabels: {
-        exposure: 'Exposure down',
-        emissions: 'Emissions down',
-        both: 'Exposure & Emissions down'
-      }
+      title: 'My Low-Exposure, Low-Emission Day', subtitle: 'Tailored to your risk tier, commute, and cleanest window.',
+      whyWorks: 'Why this works', impactLabels: { exposure: 'Exposure down', emissions: 'Emissions down', both: 'Both down' }
     },
     indoor: {
-      title: 'Indoor Air Quality Hacks',
-      subtitle: 'Ranked by expected benefit and cost for your home. Check off completed steps (saved locally).',
-      cost: 'Cost',
-      effort: 'Effort',
-      effect: 'Expected effect',
-      markDone: 'Mark as done',
+      title: 'Indoor Air Hacks', subtitle: 'Ranked by benefit and cost. Checked items save locally.',
+      cost: 'Cost', effort: 'Effort', effect: 'Effect', markDone: 'Done', whyWorks: 'Why this works',
       levels: { low: 'Low', medium: 'Medium', high: 'High' }
     },
     swaps: {
-      title: 'Greener Choices & Community Actions',
-      subtitle: 'Sustainable alternatives with estimated weekly CO2e savings and exposure benefits.',
-      co2Saved: 'Estimated CO2e saved / week',
-      communityBadge: 'Community / RWA',
-      personalBadge: 'Household'
+      title: 'Greener Choices & Community Actions', subtitle: 'Ranked by combined exposure + emissions benefit.',
+      co2Saved: 'CO2e saved / wk', costLabel: 'Cost', whyWorks: 'Why this works',
+      communityBadge: 'Community', personalBadge: 'Household',
+      communityTrackerTitle: 'Community Action Tracker (RWA Estimate)',
+      communityTrackerDesc: '120-household RWA pledge estimate (households × per-household saving).'
     },
     impact: {
-      title: 'Impact Simulator & Weekly Score',
-      subtitle: 'Educational estimates showing how protective habits and cleaner commutes change exposure and emissions.',
-      cleanAirScore: 'Weekly Clean Air Score',
-      scoreDesc: 'Based on your 7-day habit log (windows, mask, clean room, low-emission commute, smoke-free indoors).',
-      simTitle: 'What-If Simulator',
-      toggleN95: 'Wear fitted N95 mask outdoors',
-      togglePurifier: 'Run HEPA or DIY MERV 13 filter in bedroom',
-      toggleWindows: 'Keep windows closed & sealed during peaks',
-      toggleExercise: 'Shift or move outdoor exercise indoors',
-      commuteSelect: 'Test commute swap',
-      keepCurrent: 'Keep current commute',
-      before: 'Current baseline',
-      after: 'With selected habits',
-      exposureLabel: 'Daily PM2.5 exposure index (ug/m3-hours)',
-      emissionsLabel: 'Weekly commute emissions (kg CO2e)',
+      title: 'Impact Simulator & Weekly Score', subtitle: 'Educational estimates of exposure and CO2e changes.',
+      cleanAirScore: 'Clean Air Score', scoreDesc: '7-day habit score (windows, mask, clean room, commute, smoke-free).',
+      simTitle: 'What-If Simulator', toggleN95: 'Wear fitted N95 outdoors', togglePurifier: 'Run HEPA/DIY filter in bedroom',
+      toggleWindows: 'Keep windows sealed in peaks', toggleExercise: 'Move exercise indoors',
+      commuteSelect: 'Commute swap', keepCurrent: 'Keep current', before: 'Baseline', after: 'With habits',
+      exposureLabel: 'Daily PM2.5 exposure (ug/m3-h)', emissionsLabel: 'Weekly commute (kg CO2e)',
       howCalculated: 'How is this calculated?',
-      formulaText:
-        'Commute CO2e = emission factor (kg/passenger-km: car 0.17, two-wheeler 0.05, auto/cab 0.10, bus 0.05, metro/train 0.03, electric car 0.08, walk/cycle/WFH 0; carpool divides car by occupants) × daily km × 2 × 5 days. Exposure index = (outdoor PM2.5 × outdoor hours × mask factor [none 1.0, cloth 0.7, N95 0.2]) + (outdoor PM2.5 × infiltration [0.9 open/leaky, 0.6 sealed] × purifier [0.4 on, 1.0 off] × indoor hours). These are simplified educational estimates, not medical predictions.'
+      formulaText: 'CO2e = factor (car 0.17, 2-wheeler 0.05, auto 0.10, bus 0.05, metro 0.03, EV 0.08, walk/cycle/WFH 0; carpool = car/occupants) × km × 2 × 5. Exposure = (PM2.5 × outHrs × mask [1.0, 0.7, N95 0.2]) + (PM2.5 × infiltration [0.9, 0.6] × purifier [0.4, 1.0] × inHrs).'
     },
     chat: {
-      title: 'Ask ClearBreath',
-      subtitle: 'Ask about masks, purifiers, windows, school runs, DIY filters, or winter smog.',
-      inputLabel: 'Your air quality question',
-      placeholder: 'e.g., When should we open windows today?',
-      send: 'Send',
-      suggestionsLabel: 'Suggested questions',
-      welcome:
-        'Hello! I am your ClearBreath coach. Ask a question or pick a suggestion below—answers adapt to your selected city, AQI, and household.'
+      title: 'Ask ClearBreath', subtitle: 'Ask about routines, indoor air, swaps, or impact.',
+      inputLabel: 'Your question', placeholder: 'e.g., When should we open windows?', send: 'Send',
+      suggestionsLabel: 'Suggested questions', welcome: 'Ask a question or pick a chip below—answers adapt to your city and household.'
     },
     settings: {
-      title: 'Household Profile & Preferences',
-      privacyNote:
-        'Privacy: Your profile is saved only in your browser’s localStorage. Nothing leaves your device unless optional AI mode is active on the server, and even then only anonymous categorical fields (no names or identifiers) are sent.',
-      personasTitle: 'Quick-Load Demo Personas',
-      city: 'City (simulated demo)',
-      mode: 'Mode',
+      title: 'Household Profile', privacyNote: 'Saved only in localStorage. Optional AI mode sends only anonymous categorical fields.',
+      personasTitle: 'Quick-Load Personas', city: 'City (demo)', mode: 'Mode',
       modes: { family: 'Family', community: 'Community / RWA' },
-      children: 'Children under 12',
-      adults: 'Adults (12–64)',
-      elders: 'Elders 65+',
-      healthFlags: 'Sensitive health conditions (stored locally only)',
-      asthmaOrCopd: 'Asthma or COPD',
-      heartCondition: 'Heart condition',
-      pregnancy: 'Pregnancy',
-      commuteMode: 'Primary commute mode',
-      commuteOptions: {
-        walk: 'Walk',
-        cycle: 'Cycle',
-        'two-wheeler': 'Two-wheeler',
-        car: 'Car',
-        'auto-cab': 'Auto-rickshaw or Cab',
-        bus: 'Bus',
-        'metro-train': 'Metro or Train',
-        wfh: 'Work from home'
-      },
-      commuteDistance: 'One-way daily commute distance (km)',
-      cookingFuel: 'Primary cooking fuel',
-      fuelOptions: {
-        lpg: 'LPG cylinder',
-        induction: 'Induction / Electric',
-        biomass: 'Biomass / Wood',
-        png: 'Piped Natural Gas (PNG)'
-      },
-      homeFeatures: 'Home setup',
-      hasPurifier: 'Has air purifier',
-      hasExhaustFan: 'Has kitchen exhaust fan',
-      windowsLeak: 'Windows have visible draft gaps',
-      exerciseHabit: 'Outdoor exercise habit',
-      exerciseOptions: {
-        none: 'None',
-        'light-walk': 'Light walk',
-        'daily-run': 'Daily run or sports'
-      },
-      budget: 'Budget level',
-      budgetOptions: { low: 'Low', medium: 'Medium', high: 'High' },
-      appearanceTitle: 'Language, Theme & Readability',
-      language: 'Language',
-      theme: 'Color theme',
-      themes: {
-        auto: 'System default',
-        light: 'Light',
-        dark: 'Dark',
-        'high-contrast': 'High contrast'
-      },
-      textSize: 'Text size',
-      deleteData: 'Delete my data',
-      deletedNotice: 'Saved profile cleared and reset to default demo.'
+      children: 'Children <12', adults: 'Adults (12–64)', elders: 'Elders 65+',
+      healthFlags: 'Health flags (local only)', asthmaOrCopd: 'Asthma/COPD', heartCondition: 'Heart condition', pregnancy: 'Pregnancy',
+      commuteMode: 'Commute mode',
+      commuteOptions: { walk: 'Walk', cycle: 'Cycle', 'two-wheeler': 'Two-wheeler', car: 'Car', 'auto-cab': 'Auto/Cab', bus: 'Bus', 'metro-train': 'Metro/Train', wfh: 'Work from home' },
+      commuteDistance: 'One-way km', cookingFuel: 'Cooking fuel',
+      fuelOptions: { lpg: 'LPG', induction: 'Induction', biomass: 'Biomass/Wood', png: 'PNG' },
+      homeFeatures: 'Home setup', hasPurifier: 'Has purifier', hasExhaustFan: 'Has kitchen exhaust', windowsLeak: 'Windows leak',
+      exerciseHabit: 'Outdoor exercise', exerciseOptions: { none: 'None', 'light-walk': 'Light walk', 'daily-run': 'Daily run' },
+      budget: 'Budget', budgetOptions: { low: 'Low', medium: 'Medium', high: 'High' },
+      appearanceTitle: 'Language, Theme & Text Size', language: 'Language', theme: 'Theme',
+      themes: { auto: 'System', light: 'Light', dark: 'Dark', 'high-contrast': 'High contrast' },
+      textSize: 'Text size', deleteData: 'Delete my data', deletedNotice: 'Profile cleared and reset.'
     }
   },
   hi: {
-    appName: 'ClearBreath',
-    tagline: 'परिवारों और समुदायों के लिए शहरी वायु गुणवत्ता कोच',
-    skipToContent: 'मुख्य सामग्री पर जाएं',
-    demoBanner: 'सिम्युलेटेड डेमो डेटा - लाइव रीडिंग नहीं · नवंबर के अंत का शीतकालीन स्मॉग परिदृश्य (US EPA AQI स्केल)',
-    healthDisclaimer:
-      'ClearBreath सामान्य स्वास्थ्य मार्गदर्शन देता है, चिकित्सीय सलाह नहीं। यदि आप बहुत अस्वस्थ महसूस करें, तो डॉक्टर या स्थानीय आपातकालीन सेवाओं से संपर्क करें।',
-    scenarioLabel: 'डेमो परिदृश्य',
-    scenarios: {
-      severe: 'गंभीर स्मॉग',
-      moderate: 'मध्यम दिन',
-      clean: 'स्वच्छ दिन'
-    },
-    tabs: {
-      today: 'आज',
-      plan: 'मेरा दिन',
-      indoor: 'घर की हवा',
-      swaps: 'हरित विकल्प',
-      impact: 'प्रभाव',
-      chat: 'पूछें',
-      settings: 'प्रोफ़ाइल'
-    },
-    aiBadgeOn: 'Gemini AI कोच सक्रिय',
-    aiBadgeOff: 'ऑफ़लाइन कोच सक्रिय',
-    aiNotice: 'AI द्वारा निर्मित, महत्वपूर्ण निर्णय सत्यापित करें',
+    appName: 'ClearBreath', tagline: 'परिवारों व समुदायों के लिए वायु गुणवत्ता कोच', skipToContent: 'मुख्य सामग्री पर जाएं',
+    demoBanner: 'सिम्युलेटेड डेमो डेटा - लाइव रीडिंग नहीं · नवंबर शीतकालीन स्मॉग (US EPA AQI)',
+    healthDisclaimer: 'ClearBreath सामान्य स्वास्थ्य मार्गदर्शन देता है, चिकित्सीय सलाह नहीं। गंभीर लक्षणों में डॉक्टर या आपातकालीन सेवा से संपर्क करें।',
+    scenarioLabel: 'परिदृश्य', scenarios: { severe: 'गंभीर स्मॉग', moderate: 'मध्यम दिन', clean: 'स्वच्छ दिन' },
+    tabs: { today: 'आज', plan: 'मेरा दिन', indoor: 'घर की हवा', swaps: 'हरित विकल्प', impact: 'प्रभाव', chat: 'पूछें', settings: 'प्रोफ़ाइल' },
+    aiBadgeOn: 'Gemini AI सक्रिय', aiBadgeOff: 'ऑफ़लाइन कोच सक्रिय', aiNotice: 'AI उत्तर, महत्वपूर्ण निर्णय सत्यापित करें',
     today: {
-      title: 'आज की वायु गुणवत्ता और परिवार का जोखिम',
-      outdoorAqi: 'सिम्युलेटेड बाहरी AQI',
-      effectiveAqi: 'परिवार का प्रभावी AQI',
-      riskTier: 'जोखिम स्तर (टियर)',
-      multiplier: 'संवेदनशीलता गुणक',
-      whyMultiplier: 'यह गुणक क्यों लागू होता है',
-      pollutantsTitle: 'सिम्युलेटेड प्रदूषक विवरण',
-      hourlyTitle: '24-घंटे का AQI पैटर्न और सबसे साफ समय',
-      cleanestWindow: 'सबसे साफ 2-घंटे का समय',
-      worstWindow: 'सबसे खराब 2-घंटे का समय',
-      outlookTitle: '7-दिन का सिम्युलेटेड पूर्वानुमान',
-      topActionsTitle: 'अभी करने योग्य शीर्ष 3 कदम',
-      dominant: 'प्रमुख प्रदूषक',
-      weather: 'मौसम',
-      dataTableSummary: 'प्रति घंटा और 7-दिन की डेटा तालिका देखें'
+      title: 'आज की वायु गुणवत्ता और जोखिम', coachSummary: 'कोच सारांश', outdoorAqi: 'सिम्युलेटेड बाहरी AQI',
+      effectiveAqi: 'प्रभावी AQI', riskTier: 'जोखिम टियर', multiplier: 'संवेदनशीलता गुणक', whyMultiplier: 'कारण',
+      whyAirBad: 'यहाँ हवा क्यों खराब है', cityAction: 'स्थानीय प्राथमिकता', cityComparison: 'शहर तुलना (सिम्युलेटेड)',
+      choiceToImpact: 'चयन से प्रभाव (योजना पर)', pollutantsTitle: 'प्रदूषक विवरण',
+      hourlyTitle: '24-घंटे AQI व साफ समय', cleanestWindow: 'सबसे साफ 2-घंटे', worstWindow: 'सबसे खराब 2-घंटे',
+      outlookTitle: '7-दिन पूर्वानुमान', topActionsTitle: 'अभी 3 सर्वश्रेष्ठ कदम',
+      dominant: 'प्रमुख', weather: 'मौसम', dataTableSummary: 'डेटा तालिका'
     },
     plan: {
-      title: 'मेरा कम-जोखिम, कम-उत्सर्जन दिन',
-      subtitle: 'आपके परिवार के जोखिम स्तर, यात्रा और सबसे साफ 2-घंटे के समय के अनुसार।',
-      impactLabels: {
-        exposure: 'जोखिम कम',
-        emissions: 'उत्सर्जन कम',
-        both: 'जोखिम और उत्सर्जन दोनों कम'
-      }
+      title: 'मेरा कम-जोखिम, कम-उत्सर्जन दिन', subtitle: 'आपके टियर, यात्रा और साफ समय के अनुसार।',
+      whyWorks: 'यह क्यों काम करता है', impactLabels: { exposure: 'जोखिम कम', emissions: 'उत्सर्जन कम', both: 'दोनों कम' }
     },
     indoor: {
-      title: 'घर के अंदर की हवा सुधारने के उपाय',
-      subtitle: 'लागत और लाभ के अनुसार क्रमबद्ध। पूरे किए गए चरणों को चिह्नित करें (केवल आपके डिवाइस पर सहेजा जाता है)।',
-      cost: 'लागत',
-      effort: 'प्रयास',
-      effect: 'अपेक्षित प्रभाव',
-      markDone: 'पूर्ण चिह्नित करें',
+      title: 'घर की हवा के उपाय', subtitle: 'लागत व लाभ अनुसार क्रमबद्ध। पूर्ण कदम स्थानीय रूप से सहेजे जाते हैं।',
+      cost: 'लागत', effort: 'प्रयास', effect: 'प्रभाव', markDone: 'पूर्ण', whyWorks: 'यह क्यों काम करता है',
       levels: { low: 'कम', medium: 'मध्यम', high: 'अधिक' }
     },
     swaps: {
-      title: 'हरित विकल्प और सामुदायिक कदम',
-      subtitle: 'अनुमानित साप्ताहिक CO2e बचत और स्वास्थ्य लाभ के साथ टिकाऊ विकल्प।',
-      co2Saved: 'अनुमानित CO2e बचत / सप्ताह',
-      communityBadge: 'समुदाय / RWA',
-      personalBadge: 'घरेलू'
+      title: 'हरित विकल्प और सामुदायिक कदम', subtitle: 'जोखिम और उत्सर्जन लाभ के अनुसार क्रमबद्ध।',
+      co2Saved: 'CO2e बचत / सप्ताह', costLabel: 'लागत', whyWorks: 'यह क्यों काम करता है',
+      communityBadge: 'समुदाय', personalBadge: 'घरेलू',
+      communityTrackerTitle: 'सामुदायिक ट्रैकर (RWA अनुमान)',
+      communityTrackerDesc: '120-परिवार RWA संकल्प अनुमान (परिवार × प्रति-परिवार बचत)।'
     },
     impact: {
-      title: 'प्रभाव सिम्युलेटर और साप्ताहिक स्कोर',
-      subtitle: 'शैक्षिक अनुमान जो दिखाते हैं कि सुरक्षित आदतें और स्वच्छ यात्रा जोखिम और उत्सर्जन कैसे बदलते हैं।',
-      cleanAirScore: 'साप्ताहिक क्लीन एयर स्कोर',
-      scoreDesc: 'आपके 7-दिन के आदत लॉग पर आधारित (खिड़कियां, मास्क, क्लीन रूम, कम उत्सर्जन यात्रा, धुआं-मुक्त घर)।',
-      simTitle: 'क्या-होगा-यदि सिम्युलेटर',
-      toggleN95: 'बाहर अच्छी तरह फिट N95 मास्क पहनें',
-      togglePurifier: 'बेडरूम में HEPA या DIY MERV 13 फिल्टर चलाएं',
-      toggleWindows: 'पीक समय में खिड़कियां बंद और सील रखें',
-      toggleExercise: 'बाहरी व्यायाम को घर के अंदर ले जाएं',
-      commuteSelect: 'यात्रा विकल्प आज़माएं',
-      keepCurrent: 'वर्तमान यात्रा रखें',
-      before: 'वर्तमान आधार',
-      after: 'चुने गए बदलावों के साथ',
-      exposureLabel: 'दैनिक PM2.5 जोखिम सूचकांक (ug/m3-hours)',
-      emissionsLabel: 'साप्ताहिक यात्रा उत्सर्जन (kg CO2e)',
-      howCalculated: 'इसकी गणना कैसे की जाती है?',
-      formulaText:
-        'यात्रा CO2e = उत्सर्जन कारक (kg/यात्री-किमी: कार 0.17, दोपहिया 0.05, ऑटो/कैब 0.10, बस 0.05, मेट्रो/ट्रेन 0.03, इलेक्ट्रिक कार 0.08, पैदल/साइकिल/WFH 0; कारपूल में कार कारक को यात्रियों से भाग दिया जाता है) × दैनिक किमी × 2 × 5 दिन। जोखिम सूचकांक = (बाहरी PM2.5 × बाहरी घंटे × मास्क कारक [बिना मास्क 1.0, कपड़ा 0.7, N95 0.2]) + (बाहरी PM2.5 × प्रवेश [खुला 0.9, सील 0.6] × प्यूरीफायर [चालू 0.4, बंद 1.0] × भीतरी घंटे)। ये सरल शैक्षिक अनुमान हैं।'
+      title: 'प्रभाव सिम्युलेटर व स्कोर', subtitle: 'जोखिम और CO2e बदलावों के शैक्षिक अनुमान।',
+      cleanAirScore: 'क्लीन एयर स्कोर', scoreDesc: '7-दिन का आदत स्कोर (खिड़की, मास्क, क्लीन रूम, यात्रा, धुआं-मुक्त)।',
+      simTitle: 'क्या-होगा-यदि सिम्युलेटर', toggleN95: 'बाहर फिट N95 पहनें', togglePurifier: 'बेडरूम में HEPA/DIY चलाएं',
+      toggleWindows: 'पीक में खिड़कियां बंद रखें', toggleExercise: 'व्यायाम घर के अंदर करें',
+      commuteSelect: 'यात्रा बदलें', keepCurrent: 'वर्तमान रखें', before: 'आधार', after: 'बदलावों संग',
+      exposureLabel: 'दैनिक PM2.5 जोखिम (ug/m3-h)', emissionsLabel: 'साप्ताहिक यात्रा (kg CO2e)',
+      howCalculated: 'गणना कैसे होती है?',
+      formulaText: 'CO2e = कारक (कार 0.17, दोपहिया 0.05, ऑटो 0.10, बस 0.05, मेट्रो 0.03, EV 0.08, पैदल/साइकिल/WFH 0) × किमी × 2 × 5. जोखिम = (PM2.5 × बाहरी घंटे × मास्क [1.0, 0.7, N95 0.2]) + (PM2.5 × प्रवेश [0.9, 0.6] × प्यूरीफायर [0.4, 1.0] × भीतरी घंटे)।'
     },
     chat: {
-      title: 'ClearBreath से पूछें',
-      subtitle: 'मास्क, प्यूरीफायर, खिड़कियां, स्कूल यात्रा, DIY फिल्टर या सर्दियों के स्मॉग के बारे में पूछें।',
-      inputLabel: 'वायु गुणवत्ता से जुड़ा आपका प्रश्न',
-      placeholder: 'जैसे: आज खिड़कियां कब खोलनी चाहिए?',
-      send: 'भेजें',
-      suggestionsLabel: 'सुझाए गए प्रश्न',
-      welcome:
-        'नमस्ते! मैं आपका ClearBreath कोच हूं। कोई प्रश्न पूछें या नीचे से सुझाव चुनें—उत्तर आपके शहर, AQI और परिवार के अनुसार बदलते हैं।'
+      title: 'ClearBreath से पूछें', subtitle: 'दिनचर्या, घर की हवा, विकल्प या प्रभाव पर पूछें।',
+      inputLabel: 'आपका प्रश्न', placeholder: 'जैसे: आज खिड़कियां कब खोलें?', send: 'भेजें',
+      suggestionsLabel: 'सुझाए गए प्रश्न', welcome: 'प्रश्न पूछें या नीचे सुझाव चुनें—उत्तर आपके शहर व परिवार अनुसार बदलते हैं।'
     },
     settings: {
-      title: 'परिवार की प्रोफ़ाइल और प्राथमिकताएं',
-      privacyNote:
-        'गोपनीयता: आपकी प्रोफ़ाइल केवल आपके ब्राउज़र के localStorage में सहेजी जाती है। जब तक सर्वर पर वैकल्पिक AI मोड सक्रिय न हो, कुछ भी बाहर नहीं जाता, और तब भी केवल अनाम श्रेणीबद्ध विवरण भेजे जाते हैं।',
-      personasTitle: 'त्वरित डेमो प्रोफ़ाइल लोड करें',
-      city: 'शहर (सिम्युलेटेड डेमो)',
-      mode: 'मोड',
+      title: 'परिवार प्रोफ़ाइल', privacyNote: 'केवल localStorage में सहेजा जाता है। AI मोड में केवल अनाम श्रेणियां भेजी जाती हैं।',
+      personasTitle: 'त्वरित डेमो प्रोफ़ाइल', city: 'शहर (डेमो)', mode: 'मोड',
       modes: { family: 'परिवार', community: 'समुदाय / RWA' },
-      children: '12 वर्ष से कम बच्चे',
-      adults: 'वयस्क (12–64)',
-      elders: 'बुज़ुर्ग (65+)',
-      healthFlags: 'संवेदनशील स्वास्थ्य स्थितियां (केवल स्थानीय रूप से सहेजी जाती हैं)',
-      asthmaOrCopd: 'अस्थमा या COPD',
-      heartCondition: 'हृदय रोग',
-      pregnancy: 'गर्भावस्था',
-      commuteMode: 'मुख्य यात्रा का तरीका',
-      commuteOptions: {
-        walk: 'पैदल',
-        cycle: 'साइकिल',
-        'two-wheeler': 'दोपहिया',
-        car: 'कार',
-        'auto-cab': 'ऑटो या कैब',
-        bus: 'बस',
-        'metro-train': 'मेट्रो या ट्रेन',
-        wfh: 'घर से काम'
-      },
-      commuteDistance: 'एक तरफ की दैनिक दूरी (किमी)',
-      cookingFuel: 'मुख्य खाना पकाने का ईंधन',
-      fuelOptions: {
-        lpg: 'LPG सिलेंडर',
-        induction: 'इंडक्शन / इलेक्ट्रिक',
-        biomass: 'लकड़ी / उपले',
-        png: 'पाइप्ड प्राकृतिक गैस (PNG)'
-      },
-      homeFeatures: 'घर की व्यवस्था',
-      hasPurifier: 'एयर प्यूरीफायर उपलब्ध है',
-      hasExhaustFan: 'रसोई में एग्जॉस्ट फैन है',
-      windowsLeak: 'खिड़कियों में हवा के रिसाव की जगह है',
-      exerciseHabit: 'बाहरी व्यायाम की आदत',
-      exerciseOptions: {
-        none: 'कोई नहीं',
-        'light-walk': 'हल्की सैर',
-        'daily-run': 'दैनिक दौड़ या खेल'
-      },
-      budget: 'बजट स्तर',
-      budgetOptions: { low: 'कम', medium: 'मध्यम', high: 'अधिक' },
-      appearanceTitle: 'भाषा, थीम और पठनीयता',
-      language: 'भाषा',
-      theme: 'रंग थीम',
-      themes: {
-        auto: 'सिस्टम डिफ़ॉल्ट',
-        light: 'लाइट',
-        dark: 'डार्क',
-        'high-contrast': 'हाई कॉन्ट्रास्ट'
-      },
-      textSize: 'टेक्स्ट का आकार',
-      deleteData: 'मेरा डेटा हटाएं',
-      deletedNotice: 'सहेजी गई प्रोफ़ाइल हटा दी गई और डिफ़ॉल्ट डेमो पर रीसेट की गई।'
+      children: 'बच्चे <12', adults: 'वयस्क (12–64)', elders: 'बुज़ुर्ग 65+',
+      healthFlags: 'स्वास्थ्य स्थितियां (स्थानीय)', asthmaOrCopd: 'अस्थमा/COPD', heartCondition: 'हृदय रोग', pregnancy: 'गर्भावस्था',
+      commuteMode: 'यात्रा का तरीका',
+      commuteOptions: { walk: 'पैदल', cycle: 'साइकिल', 'two-wheeler': 'दोपहिया', car: 'कार', 'auto-cab': 'ऑटो/कैब', bus: 'बस', 'metro-train': 'मेट्रो/ट्रेन', wfh: 'घर से काम' },
+      commuteDistance: 'एक तरफ किमी', cookingFuel: 'रसोई ईंधन',
+      fuelOptions: { lpg: 'LPG', induction: 'इंडक्शन', biomass: 'लकड़ी/उपले', png: 'PNG' },
+      homeFeatures: 'घर व्यवस्था', hasPurifier: 'प्यूरीफायर है', hasExhaustFan: 'एग्जॉस्ट फैन है', windowsLeak: 'खिड़कियां लीक हैं',
+      exerciseHabit: 'बाहरी व्यायाम', exerciseOptions: { none: 'कोई नहीं', 'light-walk': 'हल्की सैर', 'daily-run': 'दैनिक दौड़' },
+      budget: 'बजट', budgetOptions: { low: 'कम', medium: 'मध्यम', high: 'अधिक' },
+      appearanceTitle: 'भाषा, थीम व टेक्स्ट', language: 'भाषा', theme: 'थीम',
+      themes: { auto: 'सिस्टम', light: 'लाइट', dark: 'डार्क', 'high-contrast': 'हाई कॉन्ट्रास्ट' },
+      textSize: 'टेक्स्ट आकार', deleteData: 'मेरा डेटा हटाएं', deletedNotice: 'प्रोफ़ाइल हटा दी गई और रीसेट हुई।'
     }
   }
 };
-

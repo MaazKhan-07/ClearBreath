@@ -1,0 +1,5 @@
+Contact: https://github.com/MaazKhan-07/ClearBreath/issues
+Preferred-Languages: en
+Canonical: https://github.com/MaazKhan-07/ClearBreath/blob/main/SECURITY.md
+Policy: https://github.com/MaazKhan-07/ClearBreath/blob/main/SECURITY.md
+

@@ -1,257 +1,132 @@
 /**
- * Pure daily routine generator tailored to risk tier, commute mode,
- * household makeup, and cleanest/worst 2-hour windows.
+ * @module plan
+ * @description Data-driven daily routine generator tailored to risk tier,
+ * commute mode, household makeup, and cleanest/worst 2-hour windows.
  */
-
-const COMMUTE_LABELS = {
-  walk: { en: 'walking', hi: 'पैदल चलने' },
-  cycle: { en: 'cycling', hi: 'साइकिल चलाने' },
-  'two-wheeler': { en: 'two-wheeler', hi: 'दोपहिया वाहन' },
-  car: { en: 'car', hi: 'कार' },
-  'auto-cab': { en: 'auto or cab', hi: 'ऑटो या कैब' },
-  bus: { en: 'bus', hi: 'बस' },
-  'metro-train': { en: 'metro or train', hi: 'मेट्रो या ट्रेन' },
-  wfh: { en: 'work from home', hi: 'घर से काम' }
-};
-
+import { calculateWeeklyCommuteEmissions, calculateExposureIndex } from './impact.js';
 /**
- * Generate an ordered 6-block daily routine.
+ * @typedef {Object} PlanBlock
+ * @property {string} id
+ * @property {string} timeRange
+ * @property {string} title
+ * @property {string} action
+ * @property {string} why
+ * @property {string} impactLine
+ * @property {string} whyWorks
+ * @property {'exposure'|'emissions'|'both'} impactTag
+ */
+const COMMUTE_LABELS = Object.freeze({
+  walk:{en:'walking',hi:'पैदल'}, cycle:{en:'cycling',hi:'साइकिल'}, 'two-wheeler':{en:'two-wheeler',hi:'दोपहिया'},
+  car:{en:'car',hi:'कार'}, 'auto-cab':{en:'auto/cab',hi:'ऑटो/कैब'}, bus:{en:'bus',hi:'बस'},
+  'metro-train':{en:'metro/train',hi:'मेट्रो/ट्रेन'}, wfh:{en:'work from home',hi:'घर से काम'}
+});
+function pickRule(rules, tier, isHi) {
+  const m = rules.find((r) => tier <= r.maxTier) || rules[rules.length - 1];
+  return isHi ? m.hi : m.en;
+}
+function buildCommuteAction(tier, commute, label, isHi) {
+  if (commute === 'wfh') return isHi ? 'घर से काम जारी रखें।' : 'Continue working from home.';
+  const open = commute === 'walk' || commute === 'cycle' || commute === 'two-wheeler';
+  if (tier <= 2) {
+    return (commute === 'walk' || commute === 'cycle')
+      ? (isHi ? `शून्य-उत्सर्जन ${label} जारी रखें।` : `Keep zero-emission ${label} commute.`)
+      : (isHi ? 'मेट्रो, बस या कारपूल अपनाएं।' : 'Consider metro, bus, or carpool.');
+  }
+  if (tier === 3) {
+    return open
+      ? (isHi ? '20+ मि. में N95 पहनें या मेट्रो/बस लें।' : 'Wear N95 for 20+ min trips, or take metro/bus.')
+      : (isHi ? 'AC रीसर्कुलेशन रखें व बाहर N95 पहनें।' : 'Use AC recirculation and N95 outdoors.');
+  }
+  if (tier === 4) {
+    return open
+      ? (isHi ? `${label} की जगह N95 संग मेट्रो/बस/कारपूल लें।` : `Replace ${label} with enclosed transit (metro/bus/carpool) plus N95.`)
+      : (isHi ? 'बंद वाहन में रीसर्कुलेशन व N95 रखें।' : 'Enclosed transit with recirculation plus N95.');
+  }
+  return isHi ? 'गैर-ज़रूरी यात्रा टालें या WFH करें; बाहर N95 पहनें।' : 'Postpone non-essential trips or WFH; wear N95 if essential.';
+}
+/**
+ * Generate an ordered 6-block daily routine with quantified impact lines.
  * @param {object} cityData
  * @param {object} profile
  * @param {object} riskInfo
  * @param {object} windows
  * @param {'en'|'hi'} [lang]
+ * @returns {PlanBlock[]}
  */
 export function generateDailyPlan(cityData, profile, riskInfo, windows, lang = 'en') {
-  const isHi = lang === 'hi';
-  const tier = riskInfo.tier;
-  const aqi = cityData.aqi;
-  const bestWin = windows.best.label;
-  const bestAvg = windows.best.avgAqi;
-  const worstWin = windows.worst.label;
-  const worstAvg = windows.worst.avgAqi;
+  const isHi = lang === 'hi', tier = riskInfo.tier, aqi = cityData.aqi;
+  const bestWin = windows.best.label, bestAvg = windows.best.avgAqi;
+  const worstWin = windows.worst.label, worstAvg = windows.worst.avgAqi;
   const commute = profile.commuteMode || 'two-wheeler';
-  const commuteLabel = (COMMUTE_LABELS[commute] || COMMUTE_LABELS['two-wheeler'])[isHi ? 'hi' : 'en'];
-  const hasChildren = Number(profile.childrenUnder12 || 0) > 0;
-  const hasElders = Number(profile.elders65Plus || 0) > 0;
-
-  // 1. Early Morning
-  let morningAction;
-  let morningImpact = 'exposure';
-  if (tier <= 1) {
-    morningAction = isHi
-      ? 'खिड़कियां खोलकर ताज़ी हवा आने दें और हल्की सैर करें।'
-      : 'Open windows for fresh cross-ventilation and enjoy a morning walk.';
-  } else if (tier === 2) {
-    morningAction = isHi
-      ? `संवेदनशील सदस्य बाहर का समय कम रखें; व्यायाम को ${bestWin} पर टालें।`
-      : `Sensitive members keep morning outdoor time short; shift exercise to ${bestWin}.`;
-  } else if (tier === 3) {
-    morningAction = isHi
-      ? 'खिड़कियां बंद रखें और सुबह का व्यायाम घर के अंदर करें।'
-      : 'Keep windows closed and move morning exercise indoors.';
-  } else if (tier === 4) {
-    morningAction = isHi
-      ? 'पूरी तरह घर के अंदर रहें, खिड़कियां बंद रखें और बाहर व्यायाम न करें।'
-      : 'Stay indoors with windows closed; skip all outdoor exercise.';
-  } else {
-    morningAction = isHi
-      ? 'आपातकालीन दिन मानें: घर के अंदर रहें, एक क्लीन रूम चलाएं और बुज़ुर्ग पड़ोसियों का हाल लें।'
-      : 'Treat as an emergency-style day: stay indoors, run a clean room, and check on elderly neighbours.';
-  }
-
-  // 2. School or Work Commute
-  let commuteAction;
-  let commuteImpact = 'both';
-  if (commute === 'wfh') {
-    commuteAction = isHi
-      ? 'घर से काम जारी रखें और अनावश्यक यात्रा टालें।'
-      : 'Continue working from home and avoid non-essential road trips.';
-    commuteImpact = 'both';
-  } else if (tier <= 2) {
-    if (commute === 'walk' || commute === 'cycle') {
-      commuteAction = isHi
-        ? `शून्य-उत्सर्जन ${commuteLabel} जारी रखें; टियर 2 पर संवेदनशील लोग तेज़ दौड़ से बचें।`
-        : `Keep your zero-emission ${commuteLabel} commute; at Tier 2, keep effort moderate.`;
-    } else if (commute === 'car' || commute === 'two-wheeler') {
-      commuteAction = isHi
-        ? 'उत्सर्जन घटाने के लिए संभव हो तो मेट्रो, बस या कारपूल अपनाएं।'
-        : 'Consider metro, bus, or carpool to cut weekly emissions.';
-    } else {
-      commuteAction = isHi
-        ? `${commuteLabel} से कम उत्सर्जन वाली यात्रा जारी रखें।`
-        : `Continue your lower-emission ${commuteLabel} commute.`;
-    }
-  } else if (tier === 3) {
-    if (commute === 'walk' || commute === 'cycle' || commute === 'two-wheeler') {
-      commuteAction = isHi
-        ? `20 मिनट से अधिक की यात्रा के लिए N95 मास्क पहनें या मेट्रो/बस/कारपूल चुनें।`
-        : 'Wear a fitted N95 for trips over 20 minutes, or switch to metro, bus, or carpool.';
-    } else {
-      commuteAction = isHi
-        ? 'गाड़ी का AC रीसर्कुलेशन मोड पर रखें और बाहर निकलते समय N95 पहनें।'
-        : 'Keep vehicle AC on recirculation and wear a fitted N95 when stepping outside.';
-    }
-  } else if (tier === 4) {
-    if (commute === 'walk' || commute === 'cycle' || commute === 'two-wheeler') {
-      commuteAction = isHi
-        ? `${commuteLabel} की जगह N95 मास्क के साथ मेट्रो, बस या कारपूल जैसी बंद यात्रा चुनें।`
-        : `Replace ${commuteLabel} with enclosed transit (metro, bus, or carpool) plus a fitted N95 mask.`;
-    } else {
-      commuteAction = isHi
-        ? 'बंद वाहन में रीसर्कुलेशन ऑन रखें और किसी भी बाहरी समय में N95 पहनें।'
-        : 'Use enclosed transport with recirculation on and wear an N95 for any outdoor exposure.';
-    }
-  } else {
-    commuteAction = isHi
-      ? 'गैर-ज़रूरी यात्रा स्थगित करें, संभव हो तो घर से काम करें; बाहर जाना अनिवार्य हो तो N95 पहनें।'
-      : 'Postpone non-essential trips and work from home if possible; wear a fitted N95 if travel is unavoidable.';
-  }
-
-  // 3. Midday
-  let middayAction;
-  let middayImpact = 'exposure';
-  if (tier <= 1) {
-    middayAction = isHi
-      ? 'बच्चों के लिए बाहर खेल और रसोई में सामान्य वेंटिलेशन का समय।'
-      : 'Great window for children’s outdoor play and natural home ventilation.';
-  } else if (tier === 2) {
-    middayAction = isHi
-      ? `दोपहर के बेहतर समय (${bestWin}) में हल्की गतिविधि रखें और रसोई का एग्जॉस्ट चलाएं।`
-      : `Plan outdoor errands near ${bestWin} and run your kitchen exhaust fan while cooking.`;
-  } else if (tier === 3) {
-    middayAction = isHi
-      ? (hasChildren
-          ? `स्कूल में इनडोर खेल का अनुरोध करें; केवल ${bestWin} में थोड़ी देर वेंटिलेशन करें।`
-          : `केवल सबसे साफ समय ${bestWin} में खिड़कियां खोलें; व्यायाम घर के अंदर रखें।`)
-      : (hasChildren
-          ? `Have children use indoor play at school break; ventilate home only during ${bestWin}.`
-          : `Ventilate briefly only during ${bestWin}; keep workouts indoors.`);
-  } else if (tier === 4) {
-    middayAction = isHi
-      ? `खिड़कियां बंद रखें—केवल खाना पकाने या CO2 बढ़ने पर ${bestWin} में 10 मिनट का छोटा वेंटिलेशन करें।`
-      : `Keep windows shut—open for at most one 10-minute burst during ${bestWin} only if cooking or CO2 builds up.`;
-  } else {
-    middayAction = isHi
-      ? 'स्कूल और कार्यालय के लिए घर के अंदर ही रहें; ढक्कन लगाकर पकाएं और एग्जॉस्ट चलाएं।'
-      : 'Stay indoors for midday; cook with lids on, run exhaust fan, and avoid frying.';
-  }
-
-  // 4. Afternoon (Cleanest Window)
-  let afternoonAction;
-  if (tier <= 2) {
-    afternoonAction = isHi
-      ? `सबसे साफ समय (${bestWin}, औसत AQI ${bestAvg}) में सैर या बाहरी खेल का लाभ उठाएं।`
-      : `Use the cleanest window (${bestWin}, avg AQI ${bestAvg}) for your walk or outdoor play.`;
-  } else if (tier === 3) {
-    afternoonAction = isHi
-      ? `यह दिन का सबसे साफ समय (${bestWin}) है—त्वरित काम निपटाएं और घर को थोड़ा हवादार करें।`
-      : `Cleanest window (${bestWin}): run essential errands with a mask and briefly air out rooms.`;
-  } else {
-    afternoonAction = isHi
-      ? `दोपहर के बेहतर समय (${bestWin}) में भी बाहरी व्यायाम से बचें; केवल ज़रूरी काम निपटाएं।`
-      : `Even in the cleanest window (${bestWin}), avoid outdoor exercise and limit trips to essentials.`;
-  }
-
-  // 5. Evening
-  let eveningAction;
-  let eveningImpact = 'both';
-  if (tier <= 1) {
-    eveningAction = isHi
-      ? 'शाम को हल्का भोजन पकाएं और पास के पार्क में टहलें।'
-      : 'Enjoy an evening stroll and keep indoor cooking clean with exhaust on.';
-  } else if (tier === 2) {
-    eveningAction = isHi
-      ? 'सूर्यास्त के बाद धूल-धुआं बढ़ता है—खिड़कियां बंद करें और अगरबत्ती/मोमबत्ती न जलाएं।'
-      : 'Close windows as evening inversion begins and avoid burning incense or candles.';
-  } else {
-    eveningAction = isHi
-      ? 'सूर्यास्त से पहले खिड़कियां सील करें, गीला पोंछा लगाएं और प्यूरीफायर या DIY फिल्टर चालू करें।'
-      : 'Seal windows before dusk, damp-dust surfaces, and start your purifier or DIY filter.';
-  }
-
-  // 6. Night
-  let nightAction;
-  let nightImpact = 'exposure';
-  if (tier <= 1) {
-    nightAction = isHi
-      ? 'सामान्य वेंटिलेशन के साथ आरामदायक नींद लें।'
-      : 'Sleep comfortably with light natural ventilation.';
-  } else if (tier === 2) {
-    nightAction = isHi
-      ? 'बेडरूम की खिड़कियां बंद रखें ताकि रात के स्मॉग से बचाव हो।'
-      : 'Keep bedroom windows closed overnight as inversion traps pollutants.';
-  } else {
-    nightAction = isHi
-      ? (hasElders
-          ? 'बंद बेडरूम (क्लीन रूम) में फिल्टर चलाएं और बुज़ुर्गों की आरामदायक नींद सुनिश्चित करें।'
-          : 'बंद बेडरूम में HEPA या DIY फिल्टर चलाकर सोएं और दरवाजे के नीचे का गैप ढकें।')
-      : (hasElders
-          ? 'Run your HEPA or DIY filter in the closed bedroom (clean room) and check elder comfort.'
-          : 'Run your HEPA or DIY filter in the closed bedroom and block under-door drafts.');
-  }
-
+  const cLabel = (COMMUTE_LABELS[commute] || COMMUTE_LABELS['two-wheeler'])[isHi ? 'hi' : 'en'];
+  const dist = Number(profile.commuteDistanceKm ?? 10);
+  const hasKids = Number(profile.childrenUnder12 || 0) > 0, hasElders = Number(profile.elders65Plus || 0) > 0;
+  const baseExp = calculateExposureIndex({ pm25: cityData.pm25, hoursOutdoors: 2, hoursIndoors: 22 });
+  const pct = (opts) => {
+    const v = calculateExposureIndex({ pm25: cityData.pm25, hoursOutdoors: 2, hoursIndoors: 22, ...opts });
+    return baseExp > 0 ? Math.round(((baseExp - v) / baseExp) * 100) : 0;
+  };
+  const maskPct = pct({ maskType: 'n95' });
+  const sealPct = pct({ hoursOutdoors: 1, hoursIndoors: 23, windowsSealed: true, hasPurifier: true, maskType: 'n95' });
+  const metroSaved = Math.max(0, Number((calculateWeeklyCommuteEmissions(commute, dist, 5) - calculateWeeklyCommuteEmissions('metro-train', dist, 5)).toFixed(1)));
   return [
-    {
-      id: 'early-morning',
-      timeRange: '06:00–08:30',
-      title: isHi ? 'सुबह की शुरुआत' : 'Early Morning',
-      action: morningAction,
-      why: isHi
-        ? `सुबह का पीक समय (${worstWin}) औसत AQI ${worstAvg} और प्रभावी AQI ${riskInfo.effectiveAqi} (टियर ${tier}) दिखाता है।`
-        : `Morning inversion (${worstWin}) averages AQI ${worstAvg}, putting your household at Tier ${tier} (effective AQI ${riskInfo.effectiveAqi}).`,
-      impactTag: morningImpact
-    },
-    {
-      id: 'commute',
-      timeRange: '08:30–10:30',
-      title: isHi ? 'स्कूल और ऑफिस यात्रा' : 'School & Work Commute',
-      action: commuteAction,
-      why: isHi
-        ? `सिम्युलेटेड AQI ${aqi} और टियर ${tier} पर यात्रा का तरीका चुनने से जोखिम और उत्सर्जन दोनों बदलते हैं।`
-        : `At simulated AQI ${aqi} (Tier ${tier}), your transport choice directly shapes both exposure and emissions.`,
-      impactTag: commuteImpact
-    },
-    {
-      id: 'midday',
-      timeRange: '11:00–13:00',
-      title: isHi ? 'दोपहर से पहले' : 'Midday',
-      action: middayAction,
-      why: isHi
-        ? `टियर ${tier} के लिए वेंटिलेशन और इनडोर गतिविधियों को सबसे साफ समय (${bestWin}) से जोड़ा गया है।`
-        : `Tier ${tier} rules align indoor breaks and brief ventilation with your cleanest window (${bestWin}).`,
-      impactTag: middayImpact
-    },
-    {
-      id: 'afternoon',
-      timeRange: bestWin,
-      title: isHi ? 'दोपहर (सबसे साफ समय)' : 'Afternoon (Cleanest Window)',
-      action: afternoonAction,
-      why: isHi
-        ? `24-घंटे के पूर्वानुमान में ${bestWin} सबसे कम AQI (औसत ${bestAvg}) वाला समय है।`
-        : `In the 24-hour curve, ${bestWin} has the lowest simulated AQI (avg ${bestAvg}).`,
-      impactTag: 'exposure'
-    },
-    {
-      id: 'evening',
-      timeRange: '17:30–20:30',
-      title: isHi ? 'शाम का समय' : 'Evening',
-      action: eveningAction,
-      why: isHi
-        ? `शाम ढलने पर हवा ठंडी होकर प्रदूषण को ज़मीन के पास रोकती है (वर्तमान AQI ${aqi})।`
-        : `Cooling evening air traps emissions near ground level (current simulated AQI ${aqi}).`,
-      impactTag: eveningImpact
-    },
-    {
-      id: 'night',
-      timeRange: '21:00–06:00',
-      title: isHi ? 'रात और नींद' : 'Night & Sleep',
-      action: nightAction,
-      why: isHi
-        ? `रात का इनवर्जन ${worstWin} तक उच्च AQI (${worstAvg}) बनाए रखता है, इसलिए बंद बेडरूम सुरक्षित रहता है।`
-        : `Overnight inversion keeps AQI elevated toward ${worstWin} (avg ${worstAvg}), making a sealed bedroom key.`,
-      impactTag: nightImpact
-    }
+    { id: 'early-morning', timeRange: '06:00–08:30', title: isHi ? 'सुबह' : 'Early Morning',
+      action: pickRule([
+        { maxTier: 1, en: 'Open windows and enjoy a morning walk.', hi: 'खिड़कियां खोलें और सुबह टहलें।' },
+        { maxTier: 2, en: `Shorten morning outdoor time; exercise at ${bestWin}.`, hi: `बाहर कम रहें; व्यायाम ${bestWin} पर करें।` },
+        { maxTier: 3, en: 'Keep windows closed; exercise indoors.', hi: 'खिड़कियां बंद रखें; अंदर व्यायाम करें।' },
+        { maxTier: 4, en: 'Stay indoors, windows closed; skip outdoor exercise.', hi: 'घर में रहें; बाहर व्यायाम न करें।' },
+        { maxTier: 5, en: 'Emergency day: stay indoors, run clean room, check elders.', hi: 'आपात दिन: अंदर रहें, क्लीन रूम चलाएं, बुज़ुर्गों को देखें।' }
+      ], tier, isHi),
+      why: isHi ? `सुबह (${worstWin}) AQI ${worstAvg}, टियर ${tier} (${riskInfo.effectiveAqi})।` : `Peak (${worstWin}) avg AQI ${worstAvg} (Tier ${tier}, eff ${riskInfo.effectiveAqi}).`,
+      impactLine: isHi ? `अनुमानित: ~${maskPct}% कम जोखिम।` : `Est: cuts daily PM2.5 ~${maskPct}%.`,
+      whyWorks: isHi ? 'सुबह का इनवर्जन धुएं को नीचे रखता है।' : 'Morning inversions trap emissions near ground.',
+      impactTag: 'exposure' },
+    { id: 'commute', timeRange: '08:30–10:30', title: isHi ? 'यात्रा' : 'Commute',
+      action: buildCommuteAction(tier, commute, cLabel, isHi),
+      why: isHi ? `AQI ${aqi} (टियर ${tier}) पर वाहन चयन अहम है।` : `At AQI ${aqi} (Tier ${tier}), transport sets intake & CO2e.`,
+      impactLine: isHi ? `अनुमानित: N95 ~${maskPct}% कम; मेट्रो ~${metroSaved} kg CO2e/सप्ताह।` : `Est: N95 ~${maskPct}% drop; metro saves ~${metroSaved} kg CO2e/wk.`,
+      whyWorks: isHi ? 'N95 कण रोकता है, ट्रांज़िट CO2e घटाता है।' : 'N95 filters PM2.5 (0.2x); transit cuts per-person CO2e.',
+      impactTag: 'both' },
+    { id: 'midday', timeRange: '11:00–13:00', title: isHi ? 'दोपहर से पहले' : 'Midday',
+      action: pickRule([
+        { maxTier: 1, en: 'Great for outdoor play and ventilation.', hi: 'बाहर खेल व वेंटिलेशन का समय।' },
+        { maxTier: 2, en: `Errands near ${bestWin}; run kitchen exhaust.`, hi: `${bestWin} में काम करें; एग्जॉस्ट चलाएं।` },
+        { maxTier: 3, en: hasKids ? `Indoor school play; air out only in ${bestWin}.` : `Air out only in ${bestWin}; exercise indoors.`, hi: hasKids ? `स्कूल में इनडोर खेल; केवल ${bestWin} में हवा बदलें।` : `केवल ${bestWin} में खिड़की खोलें।` },
+        { maxTier: 4, en: `Keep shut; 10m burst in ${bestWin} if stuffy.`, hi: `बंद रखें; ज़रूरी हो तो ${bestWin} में 10 मि. खोलें।` },
+        { maxTier: 5, en: 'Stay indoors; cook with lids and exhaust.', hi: 'अंदर रहें; ढक्कन व एग्जॉस्ट संग पकाएं।' }
+      ], tier, isHi),
+      why: isHi ? `टियर ${tier} वेंटिलेशन को ${bestWin} से जोड़ता है।` : `Tier ${tier} aligns airing with ${bestWin}.`,
+      impactLine: isHi ? 'अनुमानित: बंद खिड़कियों से प्रवेश 0.9x→0.6x।' : 'Est: closed windows cut infiltration 0.9x→0.6x.',
+      whyWorks: isHi ? 'एग्जॉस्ट रसोई के धुएं को रोकता है।' : 'Exhaust and lids trap cooking fumes.',
+      impactTag: 'exposure' },
+    { id: 'afternoon', timeRange: bestWin, title: isHi ? 'दोपहर (साफ समय)' : 'Afternoon (Cleanest)',
+      action: tier <= 2 ? (isHi ? `${bestWin} (AQI ${bestAvg}) में टहलें।` : `Walk during ${bestWin} (AQI ${bestAvg}).`)
+        : tier === 3 ? (isHi ? `${bestWin} में मास्क संग ज़रूरी काम करें।` : `Quick errands with mask in ${bestWin}.`)
+        : (isHi ? `${bestWin} में भी बाहर व्यायाम न करें।` : `Even in ${bestWin}, skip outdoor exercise.`),
+      why: isHi ? `${bestWin} सबसे कम AQI (${bestAvg}) है।` : `${bestWin} has lowest AQI (${bestAvg}).`,
+      impactLine: isHi ? `अनुमानित: पीक (${worstAvg}) से कम AQI (${bestAvg})।` : `Est: AQI ${bestAvg} vs peak ${worstAvg}.`,
+      whyWorks: isHi ? 'दोपहर की धूप प्रदूषकों को फैलाती है।' : 'Afternoon sun mixes and dilutes smog.',
+      impactTag: 'exposure' },
+    { id: 'evening', timeRange: '17:30–20:30', title: isHi ? 'शाम' : 'Evening',
+      action: pickRule([
+        { maxTier: 1, en: 'Evening walk; keep exhaust on.', hi: 'शाम की सैर; एग्जॉस्ट चालू रखें।' },
+        { maxTier: 2, en: 'Close windows at dusk; skip incense.', hi: 'शाम को बंद करें; अगरबत्ती न जलाएं।' },
+        { maxTier: 5, en: 'Seal windows, damp-dust, start filter.', hi: 'खिड़कियां सील कर फिल्टर चलाएं।' }
+      ], tier, isHi),
+      why: isHi ? `शाम को हवा प्रदूषण रोकती है (AQI ${aqi})।` : `Cooling air traps smog (AQI ${aqi}).`,
+      impactLine: isHi ? 'अनुमानित: भीतरी धुआं उछाल रुकता है।' : 'Est: avoids indoor smoke spikes.',
+      whyWorks: isHi ? 'भीतरी धुआं बंद कमरों में रहता है।' : 'Indoor smoke lingers in sealed rooms.',
+      impactTag: 'both' },
+    { id: 'night', timeRange: '21:00–06:00', title: isHi ? 'रात व नींद' : 'Night & Sleep',
+      action: pickRule([
+        { maxTier: 1, en: 'Sleep with light ventilation.', hi: 'हल्के वेंटिलेशन संग सोएं।' },
+        { maxTier: 2, en: 'Keep bedroom windows shut overnight.', hi: 'रात में खिड़कियां बंद रखें।' },
+        { maxTier: 5, en: hasElders ? 'Run filter in clean room; check elders.' : 'Run HEPA/DIY filter in bedroom.', hi: hasElders ? 'क्लीन रूम में फिल्टर चलाएं; बुज़ुर्गों को देखें।' : 'बेडरूम में HEPA/DIY फिल्टर चलाएं।' }
+      ], tier, isHi),
+      why: isHi ? `रात का पीक ${worstWin} (${worstAvg}) तक रहता है।` : `Overnight inversion peaks at ${worstWin} (${worstAvg}).`,
+      impactLine: isHi ? `अनुमानित: फिल्टर से ~${sealPct}% कम जोखिम।` : `Est: clean room + filter cuts 24-hr intake ~${sealPct}%.`,
+      whyWorks: isHi ? 'फिल्टर नींद के 8 घंटे सुरक्षित रखता है।' : 'One filtered bedroom protects 8+ sleeping hours.',
+      impactTag: 'exposure' }
   ];
 }
-
