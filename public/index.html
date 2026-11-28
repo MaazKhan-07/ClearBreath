@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ClearBreath — Urban Air Quality Assistant</title>
+  <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+  <a href="#main-content" id="skip-link" class="skip-link">Skip to main content</a>
+
+  <div class="demo-banner" role="status">
+    <span id="demo-banner-text">Simulated demo data - not live readings · Late November winter smog scenario (US EPA AQI scale)</span>
+  </div>
+
+  <header class="site-header">
+    <div class="header-inner">
+      <div class="brand">
+        <svg class="brand-logo" width="32" height="32" viewBox="0 0 32 32" aria-hidden="true">
+          <circle cx="16" cy="16" r="14" fill="currentColor" opacity="0.15"></circle>
+          <path d="M8 17c3-4 6-4 9 0s5 4 7 0" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"></path>
+          <path d="M9 12c2.5-3 5-3 7.5 0s4.5 3 6.5 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+        </svg>
+        <div>
+          <h1 id="app-title">ClearBreath</h1>
+          <p id="app-tagline" class="tagline">Urban Air Quality Coach for Families &amp; Communities</p>
+        </div>
+      </div>
+
+      <div class="header-controls">
+        <div class="control-group">
+          <label for="scenario-select" id="scenario-label">Demo scenario</label>
+          <select id="scenario-select">
+            <option value="severe">Severe Smog</option>
+            <option value="moderate">Moderate Day</option>
+            <option value="clean">Clean Day</option>
+          </select>
+        </div>
+
+        <button type="button" id="lang-toggle" class="btn btn-secondary">हिन्दी</button>
+        <button type="button" id="theme-toggle" class="btn btn-secondary" aria-label="Toggle color theme">Theme</button>
+      </div>
+    </div>
+
+    <nav class="main-nav" aria-label="Primary navigation">
+      <ul class="nav-list" id="nav-list">
+        <li><a href="#today" data-tab="today" aria-current="page">Today</a></li>
+        <li><a href="#plan" data-tab="plan">My Day</a></li>
+        <li><a href="#indoor" data-tab="indoor">Indoor Air</a></li>
+        <li><a href="#swaps" data-tab="swaps">Greener Choices</a></li>
+        <li><a href="#impact" data-tab="impact">Impact</a></li>
+        <li><a href="#chat" data-tab="chat">Ask</a></li>
+        <li><a href="#settings" data-tab="settings">Profile</a></li>
+      </ul>
+    </nav>
+  </header>
+
+  <main id="main-content" class="main-container" tabindex="-1">
+    <div id="tab-root" class="tab-root"></div>
+  </main>
+
+  <footer class="site-footer">
+    <p id="health-disclaimer" class="disclaimer-text">
+      ClearBreath gives general wellness guidance, not medical advice. If you feel very unwell, contact a doctor or local emergency services.
+    </p>
+    <p class="footer-meta">
+      <span id="ai-status-badge" class="pill">Offline coach in use</span>
+      <span> · Simulated demo data - not live readings</span>
+    </p>
+  </footer>
+
+  <div id="live-announcer" class="sr-only" aria-live="polite" aria-atomic="true"></div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
+
