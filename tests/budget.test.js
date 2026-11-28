@@ -26,3 +26,4 @@ describe('Front-end payload size budget', () => {
     assert.ok(total <= MAX_PUBLIC_BYTES, `Total public/ is ${total} bytes (limit ${MAX_PUBLIC_BYTES})`);
   });
 });
+
