@@ -1,39 +1,60 @@
-# ClearBreath Automated & Manual Testing Guide
+# Testing — ClearBreath
 
-## Automated Test Map (`npm test` / `npm run test:coverage`)
+## Running tests
 
-All 13 suites use only Node.js built-ins (`node:test` and `node:assert`):
+```bash
+node --version    # requires >= 18; no npm install needed
+npm test          # 62 tests, should all pass
+npm run test:coverage  # with coverage report
+```
 
-| Test File | What It Verifies |
-| :--- | :--- |
-| `tests/aqi.test.js` | US EPA AQI boundaries, MAX multiplier rule, risk tiers, 2-hr windows |
-| `tests/plan.test.js` | Tier 1–5 daily routine rules, commute swaps, cleanest window extraction |
-| `tests/indoor.test.js` | Deterministic hack ranking, DIY vs HEPA priority, plants myth entry |
-| `tests/swaps.test.js` | Commute/cooking CO2e swaps, community mode prioritization |
-| `tests/impact.test.js` | CO2e emissions formula, carpool halving, N95 0.2x factor, Clean Air Score |
-| `tests/assistant.test.js` | 13+ intent matches, context injection, symptom emergency warning, Coach Summary |
-| `tests/security.test.js` | Allowlist validation, traversal/dotfile blocking, rate limiter, tag stripping |
-| `tests/state.test.js` | Corrupted JSON recovery, schema version reset, delete data |
-| `tests/a11y-static.test.js` | Landmarks, single `h1`, unique IDs, label targets, `forced-colors`, `reduced-motion`, 44 px targets |
-| `tests/quality.test.js` | Zero `console.log`/`TODO`/`innerHTML`/`eval`, <= 300 lines/file, JSDoc on all exports |
-| `tests/budget.test.js` | Total `public/` payload <= 150 KB (`153,600` bytes) and <= 40 KB/file |
-| `tests/properties.test.js` | Monotonicity invariants, persona × city × scenario matrix, 1:1 EN/HI i18n parity |
-| `tests/server-integration.test.js` | Live HTTP checks, `vercel.json` header parity, 429/415/413/400/404, Gemini fallback, DOM XSS safety |
+## Test suite inventory
 
-## 15-Item Manual Browser Checklist
+| File | Suite | Tests |
+|---|---|---|
+| `tests/a11y-static.test.js` | Static accessibility & CSS hygiene | 8 |
+| `tests/api-handlers.test.js` | Vercel `/api/health` + `/api/assist` handlers | 14 |
+| `tests/aqi.test.js` | AQI categories and risk tiers | 4 |
+| `tests/assistant.test.js` | Offline local coach | 4 |
+| `tests/budget.test.js` | Front-end payload size budget | 1 |
+| `tests/impact.test.js` | Impact engine calculations | 3 |
+| `tests/indoor.test.js` | Indoor air quality recommendations | 2 |
+| `tests/plan.test.js` | Daily routine generator | 4 |
+| `tests/properties.test.js` | Property-style invariants, matrix coverage, i18n parity | 3 |
+| `tests/quality.test.js` | Code quality static guardrails | 3 |
+| `tests/security.test.js` | Security controls (payload validation, path traversal, rate limit) | 4 |
+| `tests/server-integration.test.js` | Server integration, header parity, Gemini fallback, DOM safety | 4 |
+| `tests/state.test.js` | Client state persistence and validation | 3 |
+| `tests/swaps.test.js` | Sustainable swaps engine | 3 |
+| `tests/ui-render.test.js` | UI rendering smoke tests (all tabs × personas × scenarios × languages) | 2 |
 
-1. **First Load & Default Persona**: Open `http://127.0.0.1:3000`. Verify Sharma Family (Delhi, AQI 312, Tier 5) loads with Coach Summary, city drivers, charts, and 3 best moves.
-2. **Demo & Health Disclaimers**: Confirm "Simulated demo data - not live readings" and the non-medical health disclaimer are visible.
-3. **Scenario Switcher**: Switch `Severe Smog`, `Moderate Day`, and `Clean Day` and confirm all tabs update consistently.
-4. **Keyboard-Only Navigation**: Navigate with `Tab`/`Shift+Tab`/`Enter`/`Space`; verify focus moves to `#view-heading` on tab change.
-5. **Focus Visibility & Sticky Header**: Confirm visible focus rings and that `scroll-padding-top` prevents headers from covering focused elements.
-6. **Themes & Forced Colors**: Cycle System, Light, Dark, and High Contrast; verify Windows High Contrast (`forced-colors: active`).
-7. **200% / 400% Zoom & 320 px Reflow**: Verify no horizontal scrolling or clipped controls.
-8. **Text Size Control**: Switch 100%, 125%, and 150% in Profile.
-9. **Language Switch (EN / HI)**: Toggle हिन्दी; verify `<html lang="hi">` and complete Hindi UI across all tabs.
-10. **Persona Quick-Load**: Load Iyer Household (Mumbai) and Neighbourhood RWA (Lucknow).
-11. **Community Action Tracker**: Toggle RWA pledges in Greener Choices and verify collective CO2e estimate updates.
-12. **Impact Simulator**: Toggle N95, purifier, windows, exercise, and commute swap; verify live bars and summary.
-13. **Offline & Optional Gemini AI Mode**: Verify `Offline coach in use` without keys, and `Gemini AI active` when `GEMINI_API_KEY` + `GEMINI_MODEL` are set.
-14. **Static Hosting Fallback**: Serve `public/` statically (e.g. Vercel); verify zero console errors.
-15. **Delete My Data & Screen Reader Spot Check**: Click `Delete my data` to reset localStorage and verify focus returns to `#view-heading`.
+**Total: 62 tests across 15 suites.**
+
+## Coverage
+
+Run `npm run test:coverage` to see per-file line, branch, and function coverage.
+
+Coverage gate: `npm run coverage-gate` fails if total line coverage < 90% or any file < 80%.
+
+Tracked files include all `public/js/engine/*.js`, `public/js/data/*.js`, `public/js/i18n.js`, `public/js/state.js`, `public/js/ui/*.js`, `server/*.js`.
+
+## What tests do NOT cover
+
+- **Live Gemini network calls** — mocked in all tests. Real calls require `GEMINI_API_KEY` and `GEMINI_MODEL` env vars in Vercel dashboard.
+- **Full browser UI** — `ui-render.test.js` uses a minimal Node.js fake-DOM stub; full visual/interaction testing requires a browser.
+- **End-to-end deployment** — no Vercel/CDN test; test the live URL manually after `git push`.
+
+## Manual checklist
+
+Before submitting:
+- [ ] `npm test` → 62/62 pass
+- [ ] `public/` total < 153,600 bytes (checked by budget test)
+- [ ] Load `index.html` in a browser — no console errors in English and Hindi modes
+- [ ] Tab through every control with keyboard only — all reachable
+- [ ] Check "Offline coach in use" badge, then set `GEMINI_API_KEY`+`GEMINI_MODEL` and verify "Gemini AI: on" badge
+- [ ] Screen reader test: skip-link, landmark nav, live region announcements for scenario/language/theme changes
+- [ ] Noscript: disable JS → page shows the noscript message
+
+## Security
+
+All tests that touch security controls: `security.test.js`, `server-integration.test.js`, `api-handlers.test.js`. See [SECURITY.md](../SECURITY.md) for the threat model.

@@ -1,8 +1,4 @@
-/**
- * @module main
- * @description Application bootstrap, lazy tab routing, focus management,
- * and header controls.
- */
+// Application bootstrap: lazy tab routing, focus management, and header controls.
 
 import { getCityData } from './data/cities.js';
 import { PERSONAS } from './data/personas.js';
@@ -67,8 +63,11 @@ function applyAppearance() {
     }
   }
   if (langToggle) {
-    langToggle.textContent = lang === 'en' ? 'हिन्दी' : 'English';
+    const span = langToggle.querySelector('span');
+    (span || langToggle).textContent = lang === 'en' ? 'हिन्दी' : 'English';
+    if (span) span.setAttribute('lang', lang === 'en' ? 'hi' : 'en');
     langToggle.setAttribute('aria-pressed', String(lang === 'hi'));
+    langToggle.setAttribute('aria-label', lang === 'en' ? 'Switch to Hindi' : 'Switch to English');
   }
 
   const navLinks = document.querySelectorAll('#nav-list a[data-tab]');
@@ -174,6 +173,8 @@ if (themeToggle) {
     const order = ['auto', 'light', 'dark', 'high-contrast'];
     const nextTheme = order[(order.indexOf(store.get().theme) + 1) % order.length];
     store.set({ theme: nextTheme });
+    themeToggle.setAttribute('aria-pressed', nextTheme !== 'auto' ? 'true' : 'false');
+    themeToggle.setAttribute('aria-label', `Toggle color theme: currently ${nextTheme}`);
     announce(`Theme: ${nextTheme}`);
   });
 }

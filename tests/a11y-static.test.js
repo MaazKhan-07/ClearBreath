@@ -38,4 +38,29 @@ describe('Static accessibility and CSS hygiene checks', () => {
     assert.match(css, /scroll-padding-top/);
     assert.match(css, /min-height:\s*44px/);
   });
+
+  it('has a noscript fallback message', () => {
+    assert.match(html, /<noscript>/i, 'Missing <noscript> element');
+    assert.match(html, /requires JavaScript/i, 'noscript should mention JavaScript requirement');
+  });
+
+  it('has aria-pressed on lang-toggle and theme-toggle buttons', () => {
+    assert.match(html, /id="lang-toggle"[^>]*aria-pressed=/i, 'lang-toggle missing aria-pressed');
+    assert.match(html, /id="theme-toggle"[^>]*aria-pressed=/i, 'theme-toggle missing aria-pressed');
+  });
+
+  it('has lang attribute on Hindi text in lang-toggle', () => {
+    assert.match(html, /lang="hi"/, 'Missing lang="hi" on Hindi text span');
+  });
+
+  it('has aria-label on lang-toggle and theme-toggle', () => {
+    assert.match(html, /id="lang-toggle"[^>]*aria-label=/i, 'lang-toggle missing aria-label');
+    assert.match(html, /id="theme-toggle"[^>]*aria-label=/i, 'theme-toggle missing aria-label');
+  });
+
+  it('has aria-labelledby or label association on scenario-select', () => {
+    const hasLabelFor      = /for="scenario-select"/.test(html);
+    const hasAriaLabelledby = /id="scenario-select"[^>]*aria-labelledby=/.test(html);
+    assert.ok(hasLabelFor || hasAriaLabelledby, 'scenario-select lacks label association');
+  });
 });

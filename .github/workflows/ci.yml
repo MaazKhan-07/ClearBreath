@@ -1,0 +1,37 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  test:
+    name: Test on Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        node-version: ['18', '20', '22']
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js ${{ matrix.node-version }}
+        uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node-version }}
+
+      - name: Run all tests
+        run: node --test tests/*.test.js
+
+      - name: Verify payload size budget
+        run: |
+          total=$(find public -type f | xargs wc -c | tail -1 | awk '{print $1}')
+          echo "public/ total bytes: $total"
+          if [ "$total" -gt 153600 ]; then
+            echo "FAIL: public/ payload exceeds 150 KB budget ($total bytes)"
+            exit 1
+          fi
