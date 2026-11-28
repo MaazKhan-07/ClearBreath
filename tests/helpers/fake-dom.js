@@ -110,3 +110,4 @@ export function teardownFakeDom() {
   delete globalThis.document;
   delete globalThis.window;
 }
+

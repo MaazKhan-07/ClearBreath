@@ -52,3 +52,4 @@ Env vars (`GEMINI_API_KEY`, `GEMINI_MODEL`) go in Vercel dashboard only — neve
 ## Assumptions
 
 See the README for a full list of design assumptions.
+

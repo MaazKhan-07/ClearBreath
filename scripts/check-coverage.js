@@ -69,3 +69,4 @@ rl.on('close', () => {
 
   process.exit(failed ? 1 : 0);
 });
+

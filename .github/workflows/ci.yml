@@ -35,3 +35,4 @@ jobs:
             echo "FAIL: public/ payload exceeds 150 KB budget ($total bytes)"
             exit 1
           fi
+

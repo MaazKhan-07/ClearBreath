@@ -303,3 +303,4 @@ export default async function handler(req, res) {
   const result = await askGemini(validation.data);
   res.status(200).json(result.ok ? { ai: true, answer: result.answer } : { ai: false, fallback: true });
 }
+

@@ -209,3 +209,4 @@ describe('Vercel /api/assist handler', async () => {
     delete process.env.GEMINI_MODEL;
   });
 });
+
